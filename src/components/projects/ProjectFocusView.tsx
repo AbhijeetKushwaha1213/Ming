@@ -19,6 +19,8 @@ import { useProjects } from "@/hooks/useProjects";
 import { geminiClient } from "@/utils/geminiClient";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { DailyLearningPlanCard } from "./DailyLearningPlanCard";
+import { ChatMessageRenderer } from "@/components/chat/ChatMessageRenderer";
+import { cleanAiResponseToReadableNotes } from "@/utils/notesFormatter";
 
 interface ProjectFocusViewProps {
   projectId?: string;
@@ -324,7 +326,7 @@ export default function ProjectFocusView({
 
       const aiResponse: Message = {
         id: (Date.now() + 1).toString(),
-        text: responseText || "I'm sorry, I couldn't process your request right now.",
+        text: cleanAiResponseToReadableNotes(responseText || "I'm sorry, I couldn't process your request right now."),
         sender: 'ai',
         timestamp: new Date()
       };
@@ -731,7 +733,13 @@ export default function ProjectFocusView({
                         : 'bg-muted/70 text-foreground mr-8 border border-border'
                     }`}
                   >
-                    <div className="whitespace-pre-wrap pr-6 text-xs leading-relaxed">{message.text}</div>
+                    <div className="pr-6">
+                      <ChatMessageRenderer
+                        content={message.text}
+                        isUser={message.sender === 'user'}
+                        variant="compact"
+                      />
+                    </div>
                     <button
                       onClick={() => handleCopy(message.text, message.id)}
                       className="absolute bottom-1 right-1 p-1 rounded opacity-0 group-hover:opacity-100 hover:bg-muted text-muted-foreground hover:text-foreground transition-all"
@@ -767,7 +775,7 @@ export default function ProjectFocusView({
                 disabled={isTyping}
               />
               <Button 
-                onClick={sendMessage}
+                onClick={() => sendMessage()}
                 size="sm"
                 className="bg-green-600 hover:bg-green-700 text-white flex-shrink-0 border-0 shadow-sm disabled:bg-green-600 disabled:opacity-50"
                 disabled={!inputMessage.trim() || isTyping}

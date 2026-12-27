@@ -26,6 +26,7 @@ import {
   StructuredNotes,
 } from '@/utils/notesFormatter';
 import { inlineMarkdownToHTML } from '@/components/notion/editor/serialization';
+import { ChatMessageRenderer } from '@/components/chat/ChatMessageRenderer';
 import { copyVaultItemToResources } from '@/utils/vaultToResources';
 import { navigateToTab } from '@/utils/navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -57,53 +58,12 @@ function FormattedNotePointContent({ content }: { content: string }) {
   // 2. Remove any repeated markdown # headers inside the card content
   cleanText = cleanText.replace(/^#+\s+[^\n]+\n*/gm, '').trim();
 
-  // 3. Process paragraphs and bullet items
-  const lines = cleanText.split('\n');
-  const renderedElements: React.ReactNode[] = [];
-  let currentBullets: string[] = [];
-
-  const flushBullets = () => {
-    if (currentBullets.length > 0) {
-      renderedElements.push(
-        <ul key={`bullets-${renderedElements.length}`} className="space-y-1.5 my-2 pl-1">
-          {currentBullets.map((bullet, bIdx) => (
-            <li key={bIdx} className="flex items-start gap-2 text-xs sm:text-sm text-foreground/90 leading-relaxed">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary/70 shrink-0 mt-2" />
-              <span
-                dangerouslySetInnerHTML={{ __html: inlineMarkdownToHTML(bullet) }}
-                className="flex-1 break-words"
-              />
-            </li>
-          ))}
-        </ul>
-      );
-      currentBullets = [];
-    }
-  };
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (!line) {
-      flushBullets();
-      continue;
-    }
-
-    if (/^[-*•]\s+/.test(line)) {
-      currentBullets.push(line.replace(/^[-*•]\s+/, ''));
-    } else {
-      flushBullets();
-      renderedElements.push(
-        <p
-          key={`p-${renderedElements.length}`}
-          className="text-xs sm:text-sm text-foreground/90 leading-relaxed mb-2 break-words"
-          dangerouslySetInnerHTML={{ __html: inlineMarkdownToHTML(line) }}
-        />
-      );
-    }
-  }
-  flushBullets();
-
-  return <div className="pl-8 space-y-1">{renderedElements}</div>;
+  // 3. Render with full frontier-grade Markdown (lists, nested items, code blocks, tables, math, quotes)
+  return (
+    <div className="pl-8">
+      <ChatMessageRenderer content={cleanText} />
+    </div>
+  );
 }
 
 interface StudyNotesViewerProps {
@@ -303,9 +263,9 @@ export const StudyNotesViewer: React.FC<StudyNotesViewerProps> = ({
 
       {activeViewMode === 'markdown' ? (
         /* Continuous Markdown Reading Mode */
-        <Card className="p-8 border border-border shadow-sm bg-card">
-          <article className="prose prose-slate dark:prose-invert max-w-none space-y-4 whitespace-pre-wrap leading-relaxed text-sm">
-            {fullMarkdown}
+        <Card className="p-6 sm:p-8 border border-border shadow-sm bg-card">
+          <article className="max-w-none">
+            <ChatMessageRenderer content={fullMarkdown} />
           </article>
         </Card>
       ) : (

@@ -24,6 +24,8 @@ import { geminiClient } from '@/utils/geminiClient';
 import { navigateToTab } from '@/utils/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Badge } from '@/components/ui/badge';
+import { ChatMessageRenderer } from '@/components/chat/ChatMessageRenderer';
+import { cleanAiResponseToReadableNotes } from '@/utils/notesFormatter';
 import { 
   getWorkspaceCatalog, 
   getAgentWorkspacePrompt, 
@@ -282,7 +284,7 @@ Please tailor your response specifically to this concept and its prerequisite hi
 
       const aiMessage: Message = {
         id: (Date.now() + 1).toString(),
-        text: cleanText || "I've processed your request.",
+        text: cleanAiResponseToReadableNotes(cleanText || "I've processed your request."),
         sender: 'ai',
         timestamp: new Date(),
         actionsExecuted: executedSummaries.length > 0 ? executedSummaries : undefined,
@@ -548,7 +550,11 @@ Please tailor your response specifically to this concept and its prerequisite hi
                       </div>
                     )}
 
-                    <p className="text-sm whitespace-pre-wrap leading-relaxed break-words">{message.text}</p>
+                    <ChatMessageRenderer
+                      content={message.text}
+                      isUser={message.sender === 'user'}
+                      variant="compact"
+                    />
 
                     {/* Agent Executed Actions Badge */}
                     {message.actionsExecuted && message.actionsExecuted.length > 0 && (

@@ -1984,6 +1984,10 @@ def grounded_chat(
         "   - When evidence includes both 'Original Verbatim Transcript' (e.g. Hindi ASR) and 'Non-Verbatim English Translation Aid', explain clearly in the student's requested language grounded STRICTLY in the evidence with [EVIDENCE_n] citations.\n"
         "   - NEVER present a translated summary as if it were a verbatim transcript quote. When quoting exact lecture wording, quote the Original Verbatim Transcript directly and keep translated explanations explicitly separate from verbatim quotes.\n"
         "   - If automated captions (ASR) contain minor speech-to-text noise or [unclear ASR], rely ONLY on meanings clearly supported by the surrounding evidence, do NOT invent unverified claims from general background knowledge to fill gaps, and refuse to answer topics absent from the lecture.\n"
+        "13. FRONTIER-QUALITY MARKDOWN FORMATTING:\n"
+        "   - ALWAYS respond in clean, well-structured, scannable Markdown prose — NEVER output raw JSON objects.\n"
+        "   - Start with a concise, direct answer, then use clear '###' headings for multi-part explanations.\n"
+        "   - Use bullet or numbered lists with **bold lead-ins**, fenced code blocks with language tags for code, Markdown tables for comparisons, and blockquotes (> ) for key formulas or caveats.\n"
         f"{language_rule}\n"
     )
 

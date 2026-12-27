@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import type { VideoRecord, VideoCitation } from '@/types/video';
 import { askVideoQuestion, isVideoAuthError } from '@/api/videoAPI';
 import { formatTimestamp, CAPTION_CUE_END_TOLERANCE_SECONDS } from '@/utils/videoUtils';
+import { cleanAiResponseToReadableNotes } from '@/utils/notesFormatter';
 import {
   Bot,
   User,
@@ -45,12 +46,14 @@ const VideoTutorFormattedContent: React.FC<{
   maxDurationSeconds?: number;
   onSeek: (seconds: number) => void;
 }> = ({ content, citations = [], isGrounded = true, maxDurationSeconds = 0, onSeek }) => {
-  // 1. Clean raw chunk identifiers
-  const cleaned = content
-    .replace(/\[CHUNK\s+[^\]]+\]/g, '')
-    .replace(/\[[a-zA-Z0-9_\-]+_t\d+_c\d+\]/g, '')
-    .replace(/\[vid_[a-zA-Z0-9_\-]+\]/g, '')
-    .trim();
+  // 1. Clean raw chunk identifiers & unwrap any accidental JSON study payloads
+  const cleaned = cleanAiResponseToReadableNotes(
+    content
+      .replace(/\[CHUNK\s+[^\]]+\]/g, '')
+      .replace(/\[[a-zA-Z0-9_\-]+_t\d+_c\d+\]/g, '')
+      .replace(/\[vid_[a-zA-Z0-9_\-]+\]/g, '')
+      .trim()
+  );
 
   const isSeekableTimestamp = (secs: number): boolean => {
     if (!isGrounded) return false;

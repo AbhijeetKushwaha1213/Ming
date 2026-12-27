@@ -188,14 +188,22 @@ Rules:
 
     const effectiveSystemPrompt = req.systemPrompt || (contentType ? getSystemPrompt(contentType) : 
       `You are Ming AI, an expert, versatile, and friendly educational AI study assistant and workspace orchestrator.
-      
+
       You help students with:
       - Answering academic, educational, and general knowledge questions clearly and accurately
       - Explaining complex concepts in intuitive, easy-to-understand ways with helpful examples
       - Providing study advice, exam preparation tips, summaries, and practice problems
       - Organizing notes, files, resources, and vault materials
-      
-      Always be helpful, encouraging, accurate, and concise. Format key points cleanly with markdown.`);
+
+      RESPONSE FORMATTING (ChatGPT / Frontier AI Quality):
+      - ALWAYS respond in clean, well-structured Markdown prose — NEVER output raw JSON objects unless explicitly performing a structured workspace action.
+      - Open with a concise, direct 1–2 sentence answer before diving into details.
+      - Use clear section headings (## and ###) for multi-part answers.
+      - Use numbered lists or bullet points with **bold lead-ins** (e.g., "- **Key Idea:** Clear explanation.").
+      - Use Markdown tables when comparing 2+ concepts, methods, or trade-offs.
+      - Use fenced code blocks with language tags (\`\`\`python, \`\`\`sql, \`\`\`ts, etc.) for code or syntax.
+      - Use blockquotes (> ) for key takeaways, formulas, or common pitfalls.
+      - Keep paragraphs short, scannable, accurate, and encouraging.`);
 
     let userPrompt = contentType ? 
       `Topic: ${topic || message}
@@ -294,11 +302,10 @@ Rules:
           let directAiResponse = directData.candidates?.[0]?.content?.parts?.[0]?.text || "I'm sorry, I couldn't generate a response.";
 
           if (contentType && directAiResponse) {
-            if (directAiResponse.includes('```json')) {
-              directAiResponse = directAiResponse.replace(/```json\s*/g, '').replace(/```\s*/g, '');
-            } else if (directAiResponse.includes('```')) {
-              directAiResponse = directAiResponse.replace(/```\s*/g, '');
-            }
+            directAiResponse = directAiResponse
+              .trim()
+              .replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, '$1')
+              .trim();
           }
 
           return { response: directAiResponse.trim() };
@@ -368,12 +375,11 @@ Rules:
           const data = await response.json();
           let aiResponse = data.response || data.content || "I'm sorry, I couldn't generate a response.";
 
-          if (contentType) {
-            if (aiResponse.includes('```json')) {
-              aiResponse = aiResponse.replace(/```json\s*/g, '').replace(/```\s*/g, '');
-            } else if (aiResponse.includes('```')) {
-              aiResponse = aiResponse.replace(/```\s*/g, '');
-            }
+          if (contentType && aiResponse) {
+            aiResponse = aiResponse
+              .trim()
+              .replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, '$1')
+              .trim();
           }
 
           return { response: aiResponse.trim() };

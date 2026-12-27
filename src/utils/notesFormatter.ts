@@ -29,6 +29,254 @@ export interface StructuredNotes {
 }
 
 /**
+ * Converts a scalar or object into readable plain text without emitting raw JSON.
+ */
+function humanizeValue(val: any): string {
+  if (val === null || val === undefined) return '';
+  if (typeof val === 'string') return val.trim();
+  if (typeof val === 'number' || typeof val === 'boolean') return String(val);
+  if (Array.isArray(val)) return val.map(humanizeValue).filter(Boolean).join('; ');
+  if (typeof val === 'object') {
+    const preferred = val.text ?? val.fact ?? val.tip ?? val.content ?? val.description ?? val.explanation ?? val.summary ?? val.value;
+    const heading = val.heading ?? val.title ?? val.name ?? val.label;
+    if (heading && preferred) return `**${humanizeValue(heading)}**: ${humanizeValue(preferred)}`;
+    if (preferred) return humanizeValue(preferred);
+    return Object.entries(val)
+      .filter(([, v]) => v !== null && v !== undefined && v !== '')
+      .map(([k, v]) => `**${humanizeKey(k)}**: ${humanizeValue(v)}`)
+      .join(' — ');
+  }
+  return String(val);
+}
+
+function humanizeKey(key: string): string {
+  return key
+    .replace(/[_-]+/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/\b\w/g, (ch) => ch.toUpperCase())
+    .trim();
+}
+
+const AI_JSON_SCHEMA_KEYS = new Set([
+  'notes',
+  'key_points',
+  'keyPoints',
+  'summary',
+  'quick_facts',
+  'quickFacts',
+  'exam_tips',
+  'examTips',
+  'flashcards',
+  'quiz',
+  'mindmap',
+  'diagram',
+  'sections',
+  'response',
+  'answer',
+  'explanation',
+  'reply',
+  'overview',
+  'takeaways',
+]);
+
+/**
+ * Formats parsed AI JSON objects into clean, frontier-style Markdown prose.
+ * Returns null when the object does not look like an AI prose/study payload.
+ */
+function formatStructuredAiJsonToMarkdown(parsed: any, allowGeneric = false): string | null {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+
+  // Never turn workspace action blocks into visible text
+  if (Array.isArray(parsed.actions)) return null;
+
+  const keys = Object.keys(parsed);
+  if (keys.length === 0) return null;
+
+  // 1. Single-field wrapper objects: { response }, { answer }, { explanation }, { content }, { message }, { reply }
+  const textWrapperKeys = ['response', 'answer', 'reply', 'message', 'explanation', 'content'];
+  if (keys.length === 1 && textWrapperKeys.includes(keys[0]) && typeof parsed[keys[0]] === 'string') {
+    return cleanAiResponseToReadableNotes(parsed[keys[0]].trim());
+  }
+
+  // 2. Notes payload
+  if (
+    parsed.notes ||
+    parsed.key_points ||
+    parsed.keyPoints ||
+    parsed.summary ||
+    parsed.exam_tips ||
+    parsed.examTips ||
+    parsed.quick_facts ||
+    parsed.quickFacts
+  ) {
+    return notesToMarkdown(normalizeNotesContent(parsed));
+  }
+
+  // 3. Flashcards payload
+  if (Array.isArray(parsed.flashcards) && parsed.flashcards.length > 0) {
+    const lines: string[] = ['## Flashcards', ''];
+    parsed.flashcards.forEach((card: any, idx: number) => {
+      lines.push(`### Card ${idx + 1}`);
+      if (card.question) lines.push(`- **Q:** ${humanizeValue(card.question)}`);
+      if (card.answer) lines.push(`- **A:** ${humanizeValue(card.answer)}`);
+      if (card.hint) lines.push(`- *Hint:* ${humanizeValue(card.hint)}`);
+      lines.push('');
+    });
+    return lines.join('\n').trim();
+  }
+
+  // 4. Quiz payload
+  if (Array.isArray(parsed.quiz) && parsed.quiz.length > 0) {
+    const lines: string[] = ['## Practice Quiz', ''];
+    parsed.quiz.forEach((q: any, idx: number) => {
+      lines.push(`### ${idx + 1}. ${humanizeValue(q.question || `Question ${idx + 1}`)}`);
+      if (Array.isArray(q.options)) {
+        q.options.forEach((opt: any, optIdx: number) => {
+          const isCorrect = q.correct_answer === optIdx || q.correct_answer === opt;
+          lines.push(`- **${String.fromCharCode(65 + optIdx)}.** ${humanizeValue(opt)}${isCorrect ? ' ✓' : ''}`);
+        });
+      }
+      if (q.explanation) {
+        lines.push('', `> **Explanation:** ${humanizeValue(q.explanation)}`);
+      }
+      lines.push('');
+    });
+    return lines.join('\n').trim();
+  }
+
+  // 5. Mindmap payload
+  if (parsed.mindmap && typeof parsed.mindmap === 'object') {
+    const mm = parsed.mindmap;
+    const lines: string[] = [`## ${humanizeValue(mm.central_topic || mm.title || 'Concept Map')}`, ''];
+    if (Array.isArray(mm.branches)) {
+      mm.branches.forEach((branch: any) => {
+        lines.push(`### ${humanizeValue(branch.title || 'Topic')}`);
+        if (branch.details) lines.push(humanizeValue(branch.details));
+        if (Array.isArray(branch.subtopics)) {
+          branch.subtopics.forEach((sub: any) => lines.push(`- ${humanizeValue(sub)}`));
+        }
+        lines.push('');
+      });
+    }
+    return lines.join('\n').trim();
+  }
+
+  // 6. Diagram payload
+  if (parsed.diagram && typeof parsed.diagram === 'object') {
+    const dg = parsed.diagram;
+    const lines: string[] = [`## ${humanizeValue(dg.title || 'Process Diagram')}`, ''];
+    if (Array.isArray(dg.components) && dg.components.length > 0) {
+      lines.push('### Components', '');
+      dg.components.forEach((c: any) => {
+        lines.push(`- **${humanizeValue(c.label || c.name || c.id)}**: ${humanizeValue(c.description || '')}`);
+      });
+      lines.push('');
+    }
+    if (Array.isArray(dg.connections) && dg.connections.length > 0) {
+      lines.push('### Flow & Relationships', '');
+      dg.connections.forEach((conn: any) => {
+        lines.push(`- **${humanizeValue(conn.from)}** → *${humanizeValue(conn.relationship || 'connects to')}* → **${humanizeValue(conn.to)}**`);
+      });
+    }
+    return lines.join('\n').trim();
+  }
+
+  // 7. Generic sections payload: { title?, overview?, sections: [...] }
+  if (Array.isArray(parsed.sections) && parsed.sections.length > 0) {
+    const lines: string[] = [];
+    if (parsed.title) lines.push(`# ${humanizeValue(parsed.title)}`, '');
+    if (parsed.overview || parsed.description) lines.push(humanizeValue(parsed.overview || parsed.description), '');
+    parsed.sections.forEach((sec: any, idx: number) => {
+      lines.push(`## ${humanizeValue(sec.heading || sec.title || `Section ${idx + 1}`)}`, '');
+      if (sec.content || sec.text || sec.body) {
+        lines.push(humanizeValue(sec.content || sec.text || sec.body), '');
+      }
+      if (Array.isArray(sec.bullets || sec.points || sec.items)) {
+        (sec.bullets || sec.points || sec.items).forEach((item: any) => {
+          lines.push(`- ${humanizeValue(item)}`);
+        });
+        lines.push('');
+      }
+    });
+    return lines.join('\n').trim();
+  }
+
+  // 8. Fallback for a whole-message raw JSON object (only when allowGeneric=true)
+  const hasKnownAiKey = keys.some((k) => AI_JSON_SCHEMA_KEYS.has(k));
+  if (!allowGeneric && !hasKnownAiKey) return null;
+
+  const lines: string[] = [];
+  if (parsed.title) lines.push(`# ${humanizeValue(parsed.title)}`, '');
+  for (const [k, v] of Object.entries(parsed)) {
+    if (k === 'title' || v === null || v === undefined || v === '') continue;
+    const label = humanizeKey(k);
+    if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
+      lines.push(`## ${label}`, '', String(v), '');
+    } else if (Array.isArray(v)) {
+      lines.push(`## ${label}`, '');
+      v.forEach((item) => lines.push(`- ${humanizeValue(item)}`));
+      lines.push('');
+    } else if (typeof v === 'object') {
+      lines.push(`## ${label}`, '');
+      for (const [subK, subV] of Object.entries(v as Record<string, any>)) {
+        if (subV === null || subV === undefined || subV === '') continue;
+        lines.push(`- **${humanizeKey(subK)}**: ${humanizeValue(subV)}`);
+      }
+      lines.push('');
+    }
+  }
+  return lines.length > 0 ? lines.join('\n').trim() : null;
+}
+
+/**
+ * Attempts to recover human-readable sections from a truncated/malformed JSON notes object
+ * so users never see broken raw JSON syntax like `{ "notes": { "title": ...`.
+ */
+function salvageTruncatedJsonToMarkdown(text: string): string | null {
+  const trimmed = text.trim();
+  const unwrapped = trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  if (!unwrapped.startsWith('{')) return null;
+  if (!/"(?:notes|key_points|keyPoints|summary|title|flashcards|quiz|explanation)"\s*:/.test(unwrapped)) {
+    return null;
+  }
+
+  const unescapeJsonString = (s: string) =>
+    s
+      .replace(/\\n/g, '\n')
+      .replace(/\\t/g, '\t')
+      .replace(/\\"/g, '"')
+      .replace(/\\\\/g, '\\')
+      .trim();
+
+  const titleMatch = unwrapped.match(/"title"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+  const summaryMatch = unwrapped.match(/"summary"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+  const keyPointRegex = /"heading"\s*:\s*"((?:[^"\\]|\\.)*)"\s*,\s*"content"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
+  const kpMatches: Array<{ heading: string; content: string }> = [];
+  let m: RegExpExecArray | null;
+  while ((m = keyPointRegex.exec(unwrapped)) !== null) {
+    kpMatches.push({ heading: unescapeJsonString(m[1]), content: unescapeJsonString(m[2]) });
+  }
+
+  const answerMatch = unwrapped.match(/"(?:response|answer|explanation)"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+
+  if (!titleMatch && !summaryMatch && kpMatches.length === 0 && !answerMatch) {
+    return null;
+  }
+
+  const lines: string[] = [];
+  if (titleMatch) lines.push(`# ${unescapeJsonString(titleMatch[1])}`, '');
+  if (summaryMatch) lines.push(`## Summary`, '', unescapeJsonString(summaryMatch[1]), '');
+  if (answerMatch && kpMatches.length === 0) lines.push(unescapeJsonString(answerMatch[1]), '');
+  if (kpMatches.length > 0) {
+    lines.push(`## Key Points`, '');
+    kpMatches.forEach((kp, idx) => {
+      lines.push(`### ${idx + 1}. ${kp.heading}`, '', kp.content, '');
+    });
+  }
+  return lines.join('\n').trim();
+}
+
+/**
  * Safely extracts a balanced JSON object containing notes, summary, or key_points
  * from messy AI output that may contain markdown headings or multiple blocks.
  */
@@ -249,14 +497,14 @@ export function normalizeNotesContent(input: any, defaultTitle?: string): Struct
   let quickFacts: string[] = [];
   const rawFacts = parsed.quick_facts || parsed.quickFacts || parsed.facts || parsed.takeaways || [];
   if (Array.isArray(rawFacts)) {
-    quickFacts = rawFacts.map((f: any) => (typeof f === 'string' ? f : JSON.stringify(f)));
+    quickFacts = rawFacts.map((f: any) => humanizeValue(f)).filter(Boolean);
   }
 
   // 8. Extract exam tips
   let examTips: string[] = [];
   const rawTips = parsed.exam_tips || parsed.examTips || parsed.tips || parsed.pitfalls || [];
   if (Array.isArray(rawTips)) {
-    examTips = rawTips.map((t: any) => (typeof t === 'string' ? t : JSON.stringify(t)));
+    examTips = rawTips.map((t: any) => humanizeValue(t)).filter(Boolean);
   }
 
   // If parsed object had very little structure but had a markdown or content string
@@ -491,29 +739,77 @@ export function isJsonNotesString(text: string): boolean {
 }
 
 /**
- * If an AI response text contains a raw JSON notes object, formats it into clean,
- * ready-to-read Markdown notes with sections and bullet points.
+ * If an AI response text contains a raw JSON notes/study/wrapper object, formats it into clean,
+ * ready-to-read Markdown with sections, lists, and readable prose — while leaving normal
+ * conversational answers and intentional programming code examples intact.
  */
 export function cleanAiResponseToReadableNotes(text: string): string {
   if (!text || typeof text !== 'string') return text;
 
-  // Check for code-fenced or raw JSON notes
-  const jsonMatch = text.match(/```(?:json)?\s*(\{[\s\S]*?"(?:notes|key_points|summary)"[\s\S]*?\})\s*```/i)
-    || text.match(/(\{[\s\S]*?"(?:notes|key_points|summary)"[\s\S]*?\})/i);
+  const trimmed = text.trim();
 
-  if (jsonMatch) {
+  // 1. Whole-message bare JSON object (try strict parse first, then truncated salvage)
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
     try {
-      const parsed = JSON.parse(jsonMatch[1]);
-      const formatted = convertAnyContentToMarkdown(parsed);
-      return text.replace(jsonMatch[0], formatted).trim();
-    } catch (e) {
-      // ignore and try balanced extractor
+      const parsed = JSON.parse(trimmed);
+      const formatted = formatStructuredAiJsonToMarkdown(parsed, true);
+      if (formatted) return formatted;
+    } catch {
+      const salvaged = salvageTruncatedJsonToMarkdown(trimmed);
+      if (salvaged) return salvaged;
+    }
+  }
+
+  // 2. Code-fenced ```json { ... } ``` block containing an AI schema payload
+  const fencedRegex = /```(?:json)?\s*(\{[\s\S]*?\})\s*```/gi;
+  let updated = text;
+  let replacedAny = false;
+  updated = updated.replace(fencedRegex, (fullMatch, jsonBody: string) => {
+    try {
+      const parsed = JSON.parse(jsonBody);
+      const formatted = formatStructuredAiJsonToMarkdown(parsed, false);
+      if (formatted) {
+        replacedAny = true;
+        return formatted;
+      }
+    } catch {
+      const salvaged = salvageTruncatedJsonToMarkdown(jsonBody);
+      if (salvaged) {
+        replacedAny = true;
+        return salvaged;
+      }
+    }
+    return fullMatch;
+  });
+  if (replacedAny) {
+    return updated.trim();
+  }
+
+  // 3. Inline unfenced JSON object containing notes/key_points/summary/flashcards/quiz/mindmap/diagram
+  const inlineRegex = /(\{[\s\S]*?"(?:notes|key_points|keyPoints|summary|flashcards|quiz|mindmap|diagram|sections)"[\s\S]*?\})/i;
+  const inlineMatch = text.match(inlineRegex);
+  if (inlineMatch) {
+    try {
+      const parsed = JSON.parse(inlineMatch[1]);
+      const formatted = formatStructuredAiJsonToMarkdown(parsed, false);
+      if (formatted) {
+        return text.replace(inlineMatch[0], formatted).trim();
+      }
+    } catch {
+      // fall through to balanced extractor & truncated salvage
     }
   }
 
   const balanced = extractBalancedJsonObject(text);
-  if (balanced && typeof balanced === 'object' && (balanced.notes || balanced.key_points || balanced.summary)) {
-    return convertAnyContentToMarkdown(balanced);
+  if (balanced && typeof balanced === 'object') {
+    const formatted = formatStructuredAiJsonToMarkdown(balanced, false);
+    if (formatted) return formatted;
+  }
+
+  // 4. Truncated/unclosed JSON starting with `{` or ```json
+  if (trimmed.startsWith('{') || /^```(?:json)?\s*\{/i.test(trimmed)) {
+    const salvaged = salvageTruncatedJsonToMarkdown(trimmed);
+    if (salvaged) return salvaged;
   }
 
   return text;

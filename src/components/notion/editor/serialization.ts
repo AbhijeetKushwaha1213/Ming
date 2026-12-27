@@ -5,29 +5,120 @@ import type { Block, RichText, TextMark } from '@/types/notion';
  */
 
 /**
- * Safely converts inline markdown formatting (**bold**, *italic*, `code`) into HTML.
+ * Safely escapes HTML special characters.
+ */
+function escapeHTML(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
+ * Validates link URLs to allow only safe navigation schemes.
+ */
+function isSafeUrl(url: string): boolean {
+  const trimmed = url.trim();
+  return /^(?:https?:\/\/|mailto:|\/|#)/i.test(trimmed);
+}
+
+/**
+ * Safely converts inline markdown formatting (code, links, bold/italic, strikethrough,
+ * and lightweight inline math) into sanitized HTML without corrupting code spans.
  */
 export function inlineMarkdownToHTML(text: string): string {
   if (!text) return '';
 
-  // Escape HTML characters if plain text
-  let escaped = text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+  const protectedSpans: string[] = [];
+  const stash = (html: string): string => {
+    const idx = protectedSpans.length;
+    protectedSpans.push(html);
+    return `\uE000SPAN${idx}\uE001`;
+  };
 
-  // Bold: **text** or __text__
-  escaped = escaped.replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-foreground">$1</strong>');
-  escaped = escaped.replace(/__(.+?)__/g, '<strong class="font-semibold text-foreground">$1</strong>');
+  // 1. Protect inline code spans FIRST so inner *, _, ~, or $ are never mangled
+  let work = text.replace(/`([^`\n]+)`/g, (_m, code: string) =>
+    stash(
+      `<code class="px-1.5 py-0.5 rounded-md bg-muted font-mono text-[0.875em] text-foreground border border-border/60">${escapeHTML(code)}</code>`
+    )
+  );
 
-  // Inline code: `code`
-  escaped = escaped.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-muted/80 font-mono text-xs text-primary font-medium">$1</code>');
+  // 2. Escape remaining HTML characters
+  work = escapeHTML(work);
 
-  // Italic: *text* or _text_
-  escaped = escaped.replace(/(^|[^*_])\*([^*_\n]+)\*([^*_]|$)/g, '$1<em>$2</em>$3');
-  escaped = escaped.replace(/(^|[^*_])_([^*_\n]+)_([^*_]|$)/g, '$1<em>$2</em>$3');
+  // 3. Markdown links: [label](url) — safe schemes only
+  work = work.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (full, label: string, rawUrl: string) => {
+    const decodedUrl = rawUrl.replace(/&amp;/g, '&').replace(/&quot;/g, '"');
+    if (!isSafeUrl(decodedUrl)) return full;
+    const safeHref = escapeHTML(decodedUrl);
+    const isExternal = /^https?:\/\//i.test(decodedUrl);
+    const extraAttrs = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
+    return stash(
+      `<a href="${safeHref}"${extraAttrs} class="text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary font-medium transition-colors">${label}</a>`
+    );
+  });
 
-  return escaped;
+  // 4. Lightweight inline math: $expr$ (skip currency amounts like $100 or $1,200.50)
+  work = work.replace(/(^|[^\\$])\$(?!\s)([^$\n]*?[^\s$\\])\$(?!\d)/g, (full, prefix: string, expr: string) => {
+    if (/^\d[\d,.\s]*$/.test(expr)) return full;
+    const formatted = expr
+      .replace(/\\text\{([^}]*)\}/g, '$1')
+      .replace(/\\(?:times|cdot)/g, '×')
+      .replace(/\\div/g, '÷')
+      .replace(/\\pm/g, '±')
+      .replace(/\\leq?/g, '≤')
+      .replace(/\\geq?/g, '≥')
+      .replace(/\\neq/g, '≠')
+      .replace(/\\approx/g, '≈')
+      .replace(/\\infty/g, '∞')
+      .replace(/\\rightarrow|\\to/g, '→')
+      .replace(/\\leftarrow/g, '←')
+      .replace(/\\sum/g, '∑')
+      .replace(/\\prod/g, '∏')
+      .replace(/\\int/g, '∫')
+      .replace(/\\sqrt\{([^}]*)\}/g, '√($1)')
+      .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '($1)/($2)')
+      .replace(/\\alpha/g, 'α')
+      .replace(/\\beta/g, 'β')
+      .replace(/\\gamma/g, 'γ')
+      .replace(/\\delta/g, 'δ')
+      .replace(/\\Delta/g, 'Δ')
+      .replace(/\\theta/g, 'θ')
+      .replace(/\\lambda/g, 'λ')
+      .replace(/\\mu/g, 'μ')
+      .replace(/\\pi/g, 'π')
+      .replace(/\\sigma/g, 'σ')
+      .replace(/\\Sigma/g, 'Σ')
+      .replace(/\\omega/g, 'ω')
+      .replace(/\\Omega/g, 'Ω')
+      .replace(/\\log/g, 'log')
+      .replace(/\\ln/g, 'ln')
+      .replace(/\\sin/g, 'sin')
+      .replace(/\\cos/g, 'cos')
+      .replace(/\\tan/g, 'tan');
+    return `${prefix}${stash(`<span class="font-serif italic px-1 py-0.5 rounded bg-muted/60 text-foreground text-[0.95em]">${formatted}</span>`)}`;
+  });
+
+  // 5. Bold + Italic: ***text*** or ___text___
+  work = work.replace(/\*\*\*([^*\n]+?)\*\*\*/g, '<strong class="font-semibold text-foreground"><em>$1</em></strong>');
+  work = work.replace(/(^|[^\w])___([^_\n]+?)___(?=[^\w]|$)/g, '$1<strong class="font-semibold text-foreground"><em>$2</em></strong>');
+
+  // 6. Bold: **text** or __text__
+  work = work.replace(/\*\*([^*\n]+?)\*\*/g, '<strong class="font-semibold text-foreground">$1</strong>');
+  work = work.replace(/(^|[^\w])__([^_\n]+?)__(?=[^\w]|$)/g, '$1<strong class="font-semibold text-foreground">$2</strong>');
+
+  // 7. Strikethrough: ~~text~~
+  work = work.replace(/~~([^~\n]+?)~~/g, '<del class="line-through text-muted-foreground">$1</del>');
+
+  // 8. Italic: *text* or _text_ (avoiding snake_case identifiers like foo_bar_baz)
+  work = work.replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>');
+  work = work.replace(/(^|[^\w])_([^_\n]+?)_(?=[^\w]|$)/g, '$1<em>$2</em>');
+
+  // 9. Restore protected spans
+  work = work.replace(/\uE000SPAN(\d+)\uE001/g, (_m, idxStr: string) => protectedSpans[Number(idxStr)] ?? '');
+
+  return work;
 }
 
 /**

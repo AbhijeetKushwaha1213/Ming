@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Card } from '@/components/ui/card';
+import { ChatMessageRenderer } from '@/components/chat/ChatMessageRenderer';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -1267,8 +1268,8 @@ export const AIStudyAgentPanel: React.FC<AIStudyAgentPanelProps> = ({
             <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 space-y-3">
               <div className="flex items-start gap-2">
                 <Bot className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
-                <div className="text-xs leading-relaxed text-foreground whitespace-pre-line flex-1">
-                  {agentAnswer.reply}
+                <div className="flex-1 min-w-0">
+                  <ChatMessageRenderer content={agentAnswer.reply} variant="compact" />
                 </div>
               </div>
 

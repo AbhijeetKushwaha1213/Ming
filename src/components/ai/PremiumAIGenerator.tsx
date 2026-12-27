@@ -26,6 +26,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAIAssistant } from '@/hooks/useAIAssistant';
 import { useFlashcards } from '@/hooks/useFlashcards';
 import { convertAnyContentToMarkdown } from '@/utils/notesFormatter';
+import { ChatMessageRenderer } from '@/components/chat/ChatMessageRenderer';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
@@ -1636,9 +1637,7 @@ export const PremiumAIGenerator = () => {
                     <Badge variant="secondary" className="text-xs">{previewItem.badge}</Badge>
                   )}
                 </div>
-                <p className="text-sm whitespace-pre-wrap leading-relaxed text-foreground/90">
-                  {previewItem.detail || previewItem.description}
-                </p>
+                <ChatMessageRenderer content={previewItem.detail || previewItem.description || ''} />
               </div>
             ) : (
               // Full content preview
@@ -1651,9 +1650,7 @@ export const PremiumAIGenerator = () => {
                           <Lightbulb className="w-4 h-4" />
                           <span>Summary Overview</span>
                         </div>
-                        <p className="text-sm text-foreground/90 leading-relaxed">
-                          {generatedResult.notes.summary}
-                        </p>
+                        <ChatMessageRenderer content={generatedResult.notes.summary} />
                       </div>
                     )}
 
@@ -1676,9 +1673,7 @@ export const PremiumAIGenerator = () => {
                                   </Badge>
                                 )}
                               </div>
-                              <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">
-                                {kp.content}
-                              </p>
+                              <ChatMessageRenderer content={kp.content || ''} />
                             </div>
                           ))}
                         </div>
@@ -1719,8 +1714,8 @@ export const PremiumAIGenerator = () => {
                   </div>
                 ) : (
                   // Generic text / fallback markdown rendering
-                  <div className="p-5 rounded-2xl bg-card border border-border/80 whitespace-pre-wrap text-sm leading-relaxed font-sans shadow-sm">
-                    {getFormattedMarkdown()}
+                  <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border/80 shadow-sm">
+                    <ChatMessageRenderer content={getFormattedMarkdown()} />
                   </div>
                 )}
               </div>

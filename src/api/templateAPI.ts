@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 import type { Template, Block, Page } from '@/types/notion';
 import { createPage } from './pageAPI';
 
@@ -28,7 +29,7 @@ export async function getTemplates(): Promise<Template[]> {
     throw new Error(`Failed to get templates: ${error.message}`);
   }
 
-  return (templates || []) as Template[];
+  return (templates || []) as unknown as Template[];
 }
 
 /**
@@ -57,7 +58,7 @@ export async function createPageFromTemplate(
   // Create a new page with the template content
   const pageTitle = title || template.name;
   const pageIcon = template.icon;
-  const pageContent = template.content as Block[];
+  const pageContent = template.content as unknown as Block[];
 
   // Create the page
   const page = await createPage({
@@ -96,7 +97,7 @@ export async function createTemplate(
     name: name.trim(),
     description: description || null,
     icon: icon || null,
-    content: content,
+    content: content as unknown as Json,
     is_system: false,
   };
 
@@ -111,7 +112,7 @@ export async function createTemplate(
     throw new Error(`Failed to create template: ${error.message}`);
   }
 
-  return template as Template;
+  return template as unknown as Template;
 }
 
 /**
@@ -148,7 +149,7 @@ export async function createTemplateFromPage(
   // Create template from page content
   return createTemplate(
     name,
-    page.content as Block[],
+    page.content as unknown as Block[],
     description,
     page.icon || undefined
   );

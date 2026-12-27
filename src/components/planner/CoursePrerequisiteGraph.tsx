@@ -379,12 +379,13 @@ const DEFAULT_COURSE_GRAPHS: CourseGraphData[] = [
 
 // Helper to transform user-saved DAG into CourseGraphData
 function persistedDAGToCourseGraph(dag: PersistedDAGRecord): CourseGraphData {
+  const dagNodes = dag.graphData?.nodes || [];
   const levels = new Map<string, number>();
   const getNodeLevel = (nodeId: string, visited = new Set<string>()): number => {
     if (levels.has(nodeId)) return levels.get(nodeId)!;
     if (visited.has(nodeId)) return 0;
     visited.add(nodeId);
-    const n = dag.nodes.find(x => x.id === nodeId);
+    const n = dagNodes.find(x => x.id === nodeId);
     if (!n || !n.prerequisites || n.prerequisites.length === 0) {
       levels.set(nodeId, 0);
       return 0;
@@ -395,22 +396,22 @@ function persistedDAGToCourseGraph(dag: PersistedDAGRecord): CourseGraphData {
     return lvl;
   };
 
-  dag.nodes.forEach(n => getNodeLevel(n.id));
+  dagNodes.forEach(n => getNodeLevel(n.id));
 
   const levelCounts: Record<number, number> = {};
-  const nodes: ConceptNode[] = dag.nodes.map(n => {
+  const nodes: ConceptNode[] = dagNodes.map(n => {
     const level = levels.get(n.id) ?? 0;
     const row = levelCounts[level] ?? 0;
     levelCounts[level] = row + 1;
 
     let sourceOriginType: 'PDF' | 'PPTX' | 'VIDEO' = 'PDF';
-    const rawType = (n.sourceCoordinates?.type || '').toUpperCase();
+    const rawType = (n.sourceOrigin?.type || '').toUpperCase();
     if (rawType.includes('PPT') || rawType.includes('SLIDE')) sourceOriginType = 'PPTX';
     else if (rawType.includes('VIDEO') || rawType.includes('MP4') || rawType.includes('AUDIO')) sourceOriginType = 'VIDEO';
 
     return {
       id: n.id,
-      title: n.label,
+      title: n.title || n.name || n.topic,
       topic: n.topic || dag.topic,
       subtopic: n.subtopic || dag.subtopic || 'Core Concept',
       level,
@@ -420,8 +421,8 @@ function persistedDAGToCourseGraph(dag: PersistedDAGRecord): CourseGraphData {
       description: n.description || '',
       sourceOrigin: {
         type: sourceOriginType,
-        coordinate: n.sourceCoordinates?.coordinate || dag.sourceMaterial?.fileName || 'Concept Reference',
-        documentTitle: n.sourceCoordinates?.documentTitle || dag.sourceMaterial?.title || dag.topic
+        coordinate: n.sourceOrigin?.coordinate || dag.graphData?.sourceTitle || 'Concept Reference',
+        documentTitle: n.sourceOrigin?.documentTitle || dag.graphData?.sourceTitle || dag.topic
       },
       commonMisconceptions: n.commonMisconceptions
     };
@@ -492,13 +493,14 @@ export const CoursePrerequisiteGraph: React.FC<CoursePrerequisiteGraphProps> = (
   const nodeStatuses = useMemo(() => {
     const statuses = new Map<string, { status: 'mastered' | 'proficient' | 'weak' | 'locked'; mastery: number }>();
 
+    const activeDagNodes = activeDAG?.graphData?.nodes || [];
     for (const node of currentCourse.nodes) {
       const savedNode = activeDAG && activeCourseId === activeDAG.id
-        ? activeDAG.nodes.find(n => n.id === node.id)
+        ? activeDagNodes.find(n => n.id === node.id)
         : null;
 
       // Lookup mastery based on topic or subtopic or saved state
-      const topicMastery = savedNode?.masteryProbability ?? userMasteryMap[node.topic] ?? userMasteryMap[node.subtopic] ?? 0.55;
+      const topicMastery = savedNode?.mastery ?? userMasteryMap[node.topic] ?? userMasteryMap[node.subtopic] ?? 0.55;
 
       // Check if prerequisites are fulfilled
       let prereqsFulfilled = true;
@@ -506,9 +508,9 @@ export const CoursePrerequisiteGraph: React.FC<CoursePrerequisiteGraphProps> = (
         const pNode = nodeMap.get(pid);
         if (pNode) {
           const pSaved = activeDAG && activeCourseId === activeDAG.id
-            ? activeDAG.nodes.find(n => n.id === pid)
+            ? activeDagNodes.find(n => n.id === pid)
             : null;
-          const pMastery = pSaved?.masteryProbability ?? userMasteryMap[pNode.topic] ?? userMasteryMap[pNode.subtopic] ?? 0.55;
+          const pMastery = pSaved?.mastery ?? userMasteryMap[pNode.topic] ?? userMasteryMap[pNode.subtopic] ?? 0.55;
           if (pMastery < 0.40) {
             prereqsFulfilled = false;
             break;
@@ -516,10 +518,16 @@ export const CoursePrerequisiteGraph: React.FC<CoursePrerequisiteGraphProps> = (
         }
       }
 
+      const savedStatus = savedNode?.status;
       if (!prereqsFulfilled && node.prerequisites.length > 0) {
         statuses.set(node.id, { status: 'locked', mastery: topicMastery });
-      } else if (savedNode?.status) {
-        statuses.set(node.id, { status: savedNode.status, mastery: topicMastery });
+      } else if (
+        savedStatus === 'mastered' ||
+        savedStatus === 'proficient' ||
+        savedStatus === 'weak' ||
+        savedStatus === 'locked'
+      ) {
+        statuses.set(node.id, { status: savedStatus, mastery: topicMastery });
       } else if (topicMastery >= 0.80) {
         statuses.set(node.id, { status: 'mastered', mastery: topicMastery });
       } else if (topicMastery >= 0.45) {

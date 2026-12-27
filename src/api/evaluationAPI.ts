@@ -39,9 +39,13 @@ export interface MetricComparison {
   metric: string;
   phase6Value: number;
   phase7Value: number;
+  phase8Value?: number;
   delta: number;
   improved: boolean;
   targetBenchmark: string;
+  status?: 'COMPARABLE' | 'NOT_COMPARABLE' | 'UNVERIFIED' | 'PASSED' | 'REGRESSED' | 'ATTENTION';
+  comparabilityStatus?: 'COMPARABLE' | 'NOT_COMPARABLE' | 'UNVERIFIED';
+  comparabilityNote?: string;
 }
 
 export interface PersonalizationMetrics {

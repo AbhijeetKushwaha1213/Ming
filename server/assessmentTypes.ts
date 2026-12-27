@@ -115,7 +115,9 @@ export type VerifiabilityStatus =
   | 'VERIFIED'         // Answer independently verified by server computation
   | 'SELF_CONSISTENT'  // Answer matches a restated/extracted value from source
   | 'REJECTED'         // Could not verify — question suppressed
-  | 'PENDING';         // Not yet verified
+  | 'PENDING'          // Not yet verified
+  | 'UNVERIFIABLE'     // Cannot be independently verified
+  | 'QUARANTINED';     // Quarantined due to validation/grounding failure
 
 // =========================================================================
 // Numerical Question
@@ -161,6 +163,9 @@ export interface NumericalQuestion {
 export interface NumericalAnswerSubmission {
   question_id: string;
   raw_answer: string;       // Exact student input as typed
+  user_id?: string;
+  attempt_id?: string;
+  unit?: string;
   parsed_value?: number;    // Server-parsed numeric value
   parsed_unit?: string;     // Server-parsed unit
 }

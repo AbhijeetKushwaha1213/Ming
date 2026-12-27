@@ -1,4 +1,16 @@
 #!/usr/bin/env node
+process.env.NODE_ENV = 'test';
+if (!process.env.DATABASE_URL) {
+  process.env.DATABASE_URL = `file:/tmp/ming_eval_benchmark_${process.pid}.db`;
+} else if (
+  process.env.DATABASE_URL.includes('prisma/dev.db') ||
+  process.env.DATABASE_URL.endsWith('/dev.db') ||
+  process.env.DATABASE_URL === 'file:./dev.db'
+) {
+  console.error('[CRITICAL TEST ISOLATION FAILURE] benchmarks/run-evaluation.ts: Targeted database is protected dev.db!');
+  process.exit(1);
+}
+
 import { runCanonicalPhase8Evaluation } from '../server/evaluationEngine.ts';
 import { runPythonCli } from '../server/ragHandler.ts';
 

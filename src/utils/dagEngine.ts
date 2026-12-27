@@ -297,7 +297,7 @@ export function computeRecommendedLearningPath(nodes: DAGNode[]): LearningPathSt
 
   // If all are completed, mark the last one as current/completed
   if (!foundCurrent && steps.length > 0) {
-    const lastUnlocked = steps.findLast(s => s.status !== 'locked');
+    const lastUnlocked = [...steps].reverse().find(s => s.status !== 'locked');
     if (lastUnlocked) {
       lastUnlocked.status = 'current';
     }

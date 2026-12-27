@@ -170,7 +170,7 @@ export async function askGroundedTutor(params: {
 
   // Client-side fallback if backend /api/rag/chat endpoint is unreachable
   // Step 1: Retrieve chunks using authenticated user_id
-  let searchRes: RagSearchResponse = { results: [] };
+  let searchRes: RagSearchResponse = { query: message, total_results: 0, results: [] };
   try {
     searchRes = await searchChunks(message, {
       userId,

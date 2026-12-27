@@ -5,10 +5,8 @@ import {
   deletePage,
   getPageChildren,
   movePage,
-  type CreatePageInput,
-  type UpdatePageInput,
 } from '@/api/pageAPI';
-import type { Page } from '@/types/notion';
+import type { Page, CreatePageInput, UpdatePageInput } from '@/types/notion';
 
 /**
  * Query key factory for pages

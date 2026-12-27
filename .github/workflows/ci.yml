@@ -23,8 +23,8 @@ jobs:
       ALLOW_DEV_AUTH_BYPASS: "false"
       MING_TEST_SECRET: ${{ secrets.MING_TEST_SECRET || 'ci-test-secret-key-12345' }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || 'AIzaSyCiMockKeyForProxyValidation12345' }}
-      DATABASE_URL: "file:./dev.db"
-      SUPABASE_URL: "https://cmcbkatdyhunlvlktwlv.supabase.co"
+      DATABASE_URL: "file:/tmp/ming_ci_test.db"
+      SUPABASE_URL: "http://127.0.0.1:54321"
       ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.dummy_ci_anon_key"
 
     steps:
@@ -36,6 +36,12 @@ jobs:
         with:
           node-version: 24
           cache: 'npm'
+
+      - name: Clean Install NPM Dependencies
+        run: npm ci
+
+      - name: Verify Database Isolation
+        run: node --experimental-strip-types scripts/verify_db_isolation.ts
 
       - name: Setup Python 3.11
         uses: actions/setup-python@v5
@@ -57,11 +63,8 @@ jobs:
           .venv/bin/python benchmarks/seed_benchmark_kb.py
           .venv/bin/python scripts/migrate_chroma_to_pgvector.py
 
-      - name: Clean Install NPM Dependencies
-        run: npm ci
-
-      - name: TypeScript Typecheck
-        run: npx tsc --noEmit
+      - name: Server TypeScript Typecheck
+        run: npm run typecheck:server
 
       - name: Dependency Security Audit
         run: npm audit --audit-level=high || true
@@ -73,14 +76,14 @@ jobs:
         run: npm run build
 
       - name: Run Production Smoke & Integration Suite
-        run: npm test src/test/productionSmokeIntegration.test.ts
+        run: npm test -- src/test/productionSmokeIntegration.test.ts
 
       - name: Run Production Security & Multi-Tenant Isolation Suite
-        run: npm test src/test/productionSecurityAndIsolation.test.ts
+        run: npm test -- src/test/productionSecurityAndIsolation.test.ts
 
       - name: Run VectorStore Equivalence & Dimension Invariant Suite
-        run: npm test src/test/ragVectorStoreEquivalence.test.ts
+        run: npm test -- src/test/ragVectorStoreEquivalence.test.ts
 
       - name: Run Concurrency, Load Hardening & Resilience Suite
-        run: npm test src/test/concurrencyLoadAndResilience.test.ts
+        run: npm test -- src/test/concurrencyLoadAndResilience.test.ts
 

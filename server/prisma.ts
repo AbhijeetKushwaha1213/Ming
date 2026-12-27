@@ -1,4 +1,6 @@
 import * as nodeModule from 'node:module';
+import path from 'node:path';
+import fs from 'node:fs';
 import { PrismaClient } from '@prisma/client';
 import { PrismaLibSQL } from '@prisma/adapter-libsql';
 
@@ -56,8 +58,97 @@ function wrapClientWithDialectAdapter(rawClient: any): PrismaClient {
   return new Proxy(rawClient, handler);
 }
 
-function createPrismaClient(): PrismaClient {
+export function isProtectedDatabasePath(targetUrlOrPath?: string | null): boolean {
+  if (!targetUrlOrPath || typeof targetUrlOrPath !== 'string') {
+    return false;
+  }
+
+  let clean = targetUrlOrPath.trim();
+  if (!clean) return false;
+
+  // Remote Postgres or remote LibSQL URLs are not local SQLite dev.db files
+  if (
+    clean.startsWith('postgres://') ||
+    clean.startsWith('postgresql://') ||
+    (clean.startsWith('libsql://') && !clean.includes('dev.db'))
+  ) {
+    return false;
+  }
+
+  // 1. Strip file: and sqlite: protocols (case-insensitive)
+  if (clean.toLowerCase().startsWith('file:')) {
+    clean = clean.slice(5);
+    if (clean.startsWith('//localhost/')) {
+      clean = clean.slice(11);
+    } else if (clean.startsWith('//')) {
+      clean = clean.slice(2);
+    }
+  } else if (clean.toLowerCase().startsWith('sqlite:')) {
+    clean = clean.slice(7);
+    if (clean.startsWith('//')) clean = clean.slice(2);
+  }
+
+  // 2. Strip URL query parameters (?mode=ro...) and hash fragments (#...)
+  clean = clean.split('?')[0].split('#')[0];
+
+  // 3. Decode URI percent encoding (e.g. %2E%2F -> ./)
+  try {
+    clean = decodeURIComponent(clean);
+  } catch {
+    // Malformed URI encoding - fail closed if it references dev.db
+    if (clean.includes('dev.db')) return true;
+  }
+
+  // 4. Normalize backslashes for cross-platform/Windows matching
+  const normalizedSlash = clean.replace(/\\/g, '/');
+
+  // 5. Strip SQLite sidecar suffixes (-wal, -shm, -journal)
+  const strippedSidecar = normalizedSlash.replace(/-(wal|shm|journal)$/i, '');
+
+  // 6. Direct pattern checks on stripped path
+  if (
+    strippedSidecar === './prisma/dev.db' ||
+    strippedSidecar === './dev.db' ||
+    strippedSidecar === 'prisma/dev.db' ||
+    strippedSidecar === 'dev.db' ||
+    strippedSidecar.endsWith('/prisma/dev.db') ||
+    strippedSidecar.endsWith('/dev.db')
+  ) {
+    return true;
+  }
+
+  // 7. Canonical filesystem path resolution and symlink dereferencing
+  try {
+    const rawTarget = strippedSidecar;
+    const resolved = path.resolve(process.cwd(), rawTarget);
+    const protectedDevDb = path.resolve(process.cwd(), 'prisma', 'dev.db');
+    const protectedRootDb = path.resolve(process.cwd(), 'dev.db');
+
+    if (resolved === protectedDevDb || resolved === protectedRootDb) {
+      return true;
+    }
+
+    if (fs.existsSync(resolved)) {
+      const canonical = fs.realpathSync(resolved);
+      if (fs.existsSync(protectedDevDb) && canonical === fs.realpathSync(protectedDevDb)) {
+        return true;
+      }
+      if (fs.existsSync(protectedRootDb) && canonical === fs.realpathSync(protectedRootDb)) {
+        return true;
+      }
+    }
+  } catch {
+    if (clean.includes('dev.db')) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+export function createPrismaClient(overrideUrl?: string): PrismaClient {
   let baseClient: any;
+  const isTestEnv = process.env.NODE_ENV === 'test' || Boolean(process.env.VITEST);
 
   if (isPostgresDatabase()) {
     try {
@@ -69,7 +160,7 @@ function createPrismaClient(): PrismaClient {
       baseClient = new pgModule.PrismaClient({
         datasources: {
           db: {
-            url: process.env.DATABASE_URL,
+            url: overrideUrl || process.env.DATABASE_URL,
           },
         },
       });
@@ -80,7 +171,26 @@ function createPrismaClient(): PrismaClient {
   } else {
     const rawTurso = process.env.TURSO_DATABASE_URL?.trim();
     const isTursoConfigured = rawTurso && !rawTurso.includes('your_turso_database_url_here') && (rawTurso.startsWith('libsql://') || rawTurso.startsWith('https://') || rawTurso.startsWith('http://'));
-    const url = (isTursoConfigured ? rawTurso : process.env.DATABASE_URL) || 'file:./prisma/dev.db';
+    
+    let url = overrideUrl || (isTursoConfigured ? rawTurso : process.env.DATABASE_URL?.trim());
+
+    if (isTestEnv) {
+      if (url && isProtectedDatabasePath(url)) {
+        throw new Error(
+          `[CRITICAL TEST ISOLATION FAILURE] Prisma client initialization targeting protected database '${url}' in test mode! ` +
+          `Automated tests must run against an isolated temporary database in /tmp/ (e.g. file:/tmp/ming_vitest_<workerId>.db).`
+        );
+      }
+
+      if (!url) {
+        const workerId = process.env.VITEST_POOL_ID || process.env.VITEST_WORKER_ID || String(process.pid);
+        url = `file:/tmp/ming_vitest_worker_${workerId}.db`;
+        process.env.DATABASE_URL = url;
+      }
+    } else {
+      url = url || 'file:./prisma/dev.db';
+    }
+
     const authToken = isTursoConfigured ? process.env.TURSO_AUTH_TOKEN : undefined;
 
     const adapter = new PrismaLibSQL({

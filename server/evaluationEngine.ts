@@ -1358,7 +1358,7 @@ export function computePhaseComparison(
       comparabilityStatus: 'NOT_COMPARABLE',
       comparabilityNote: compNotice,
     },
-  ].map((r) => ({ ...r, status: 'NOT_COMPARABLE' as const }));
+  ].map((r) => ({ ...r, status: 'NOT_COMPARABLE' as const, comparabilityStatus: 'NOT_COMPARABLE' as const }));
 }
 
 /**
@@ -1663,9 +1663,11 @@ export async function evaluateAssessmentQualityTrack(
           difficulty: 'medium' as const,
           question: item.prompt,
           correct_answer: parseFloat(item.correctAnswer),
+          correct_answer_raw: String(item.correctAnswer),
           expected_unit: item.unit || undefined,
           tolerance: item.tolerance ? { mode: item.tolerance.mode.toUpperCase(), value: item.tolerance.value } : undefined,
           verifiability: 'VERIFIED' as const,
+          explanation: 'Calculated ground truth answer',
         };
         const submission = {
           question_id: item.id,
@@ -1908,7 +1910,18 @@ export async function evaluateStudyAgentLoopTrack(): Promise<{
   // 4. Authoritative grading consistency
   const gradedSample = gradeNumericalAnswer(
     { question_id: 'q1', user_id: testUserId, attempt_id: 'att_1', raw_answer: '4096' },
-    { question_id: 'q1', type: 'NUMERICAL', topic: 'Operating Systems', difficulty: 'medium', question: 'Page size in bytes', correct_answer: 4096, verifiability: 'VERIFIED' }
+    {
+      question_id: 'q1',
+      type: 'NUMERICAL',
+      topic: 'Operating Systems',
+      difficulty: 'medium',
+      question: 'Page size in bytes',
+      correct_answer: 4096,
+      correct_answer_raw: '4096',
+      tolerance: { mode: 'RELATIVE', value: 0.03 },
+      verifiability: 'VERIFIED',
+      explanation: 'Standard memory page size is 4096 bytes.',
+    }
   );
   const gradingConsistent = gradedSample.classification === 'correct' && gradedSample.credit === 1.0;
   if (gradingConsistent) stagesCompleted++;
@@ -1977,7 +1990,7 @@ export async function evaluateStudyAgentLoopTrack(): Promise<{
     userId: strangerUserId,
     examDate: examDateStr,
   });
-  const s5Passed = strangerResult.priorities.every((p) => p.details.sourceId !== 'diagnostic_baseline' || p.details.mastery === 0.1);
+  const s5Passed = strangerResult.priorities.every((p) => (p.details as any).sourceId !== 'diagnostic_baseline' || p.details.currentMastery === 0.1);
   details.push({ scenario: 'Cross-Tenant Isolation Preservation', passed: s5Passed, reason: s5Passed ? 'Tenant boundaries preserved without state leakage' : 'Cross-tenant state leakage detected' });
 
   const passedScenarios = details.filter((d) => d.passed).length;
@@ -2216,8 +2229,8 @@ export async function runCanonicalPhase8Evaluation(
   const totalEvaluated = perExampleClassifications.length;
   const totalPassed = perExampleClassifications.filter((e) => e.status === 'pass').length;
   const totalFailed = perExampleClassifications.filter((e) => e.status === 'fail').length;
-  const totalSkipped = perExampleClassifications.filter((e) => e.status === 'skipped').length;
-  const totalInvalid = perExampleClassifications.filter((e) => e.status === 'invalid').length;
+  const totalSkipped = perExampleClassifications.filter((e) => (e.status as string) === 'skipped').length;
+  const totalInvalid = perExampleClassifications.filter((e) => (e.status as string) === 'invalid').length;
 
   const summaryCounts = {
     totalEvaluated,
@@ -2286,7 +2299,16 @@ export async function runCanonicalPhase8Evaluation(
           },
         ])
       ),
-      comparisons: comparison,
+      comparisons: comparison.map((c) => ({
+        track: 'Track A/B: RAG & Grounding',
+        metric: c.metric,
+        phase7Value: c.phase7Value,
+        phase8Value: c.phase8Value,
+        delta: c.delta,
+        target: c.targetBenchmark,
+        status: (c.comparabilityStatus || 'NOT_COMPARABLE') as any,
+        notes: c.comparabilityNote,
+      })),
     },
   };
 

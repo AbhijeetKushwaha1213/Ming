@@ -24,6 +24,18 @@
  * - Multi-tenant isolation verification under concurrent load
  */
 
+process.env.NODE_ENV = 'test';
+if (!process.env.DATABASE_URL) {
+  process.env.DATABASE_URL = `file:/tmp/ming_loadtest_${process.pid}.db`;
+} else if (
+  process.env.DATABASE_URL.includes('prisma/dev.db') ||
+  process.env.DATABASE_URL.endsWith('/dev.db') ||
+  process.env.DATABASE_URL === 'file:./dev.db'
+) {
+  console.error('[CRITICAL TEST ISOLATION FAILURE] scripts/run-load-benchmark.ts: Targeted database is protected dev.db!');
+  process.exit(1);
+}
+
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';

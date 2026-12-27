@@ -10,7 +10,7 @@ const parsedTimeout = Number(process.env.SUPABASE_AUTH_TIMEOUT_MS);
 const SUPABASE_AUTH_TIMEOUT_MS =
   Number.isFinite(parsedTimeout) && parsedTimeout > 0 ? parsedTimeout : 5000;
 
-const timedFetch: typeof fetch = (input, init = {}) => {
+const timedFetch: typeof fetch = (input, init: RequestInit = {}) => {
   const timeoutSignal = AbortSignal.timeout(SUPABASE_AUTH_TIMEOUT_MS);
   const signal = init.signal
     ? AbortSignal.any([init.signal, timeoutSignal])

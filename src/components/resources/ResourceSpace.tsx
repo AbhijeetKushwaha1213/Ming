@@ -246,7 +246,7 @@ export const ResourceSpace = () => {
           void trackMaterialIngestion('succeeded', {
             sourceType: 'TEXT',
             title: newResource.title,
-            chunkCount: res.chunks_created,
+            chunkCount: res.chunkCount,
           });
         }).catch(err => {
           console.warn('Note vector indexing:', err);
@@ -284,7 +284,7 @@ export const ResourceSpace = () => {
           void trackMaterialIngestion('succeeded', {
             sourceType: 'PDF',
             title: newResource.title,
-            chunkCount: res.chunks_created,
+            chunkCount: res.chunkCount,
           });
         }).catch(err => {
           console.warn('PDF vector indexing:', err);
@@ -314,7 +314,7 @@ export const ResourceSpace = () => {
           void trackMaterialIngestion('succeeded', {
             sourceType: 'PPTX',
             title: newResource.title,
-            chunkCount: res.chunks_created,
+            chunkCount: res.chunkCount,
           });
         } catch (err: any) {
           void trackMaterialIngestion('failed', {
@@ -349,7 +349,7 @@ export const ResourceSpace = () => {
           void trackMaterialIngestion('succeeded', {
             sourceType: 'VIDEO',
             title: newResource.title,
-            chunkCount: res.chunks_created,
+            chunkCount: res.chunkCount,
           });
         } catch (err: any) {
           void trackMaterialIngestion('failed', {

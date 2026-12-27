@@ -1,3 +1,5 @@
+import type { CitationVerificationStatus, SourceLocation } from '../../server/groundingTypes.ts';
+
 export type ResourceType = 'NOTE' | 'LINK' | 'PDF' | 'PPTX' | 'VIDEO' | 'AUDIO';
 
 export interface ResourceItem {

@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getPage, updatePage, type UpdatePageInput } from '@/api/pageAPI';
-import type { Page } from '@/types/notion';
+import { getPage, updatePage } from '@/api/pageAPI';
+import type { Page, UpdatePageInput } from '@/types/notion';
 import { pageKeys } from './usePages';
 
 /**

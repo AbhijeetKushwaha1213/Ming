@@ -19,6 +19,7 @@ export function useRealtimeStudyActivity(initialRange: ActivityTimeRange = '7day
   const [timeRange, setTimeRange] = useState<ActivityTimeRange>(initialRange);
   const [sessions, setSessions] = useState<StudySessionRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLogging, setIsLogging] = useState(false);
 
   // Load sessions
   const loadSessions = useCallback(async () => {
@@ -56,6 +57,7 @@ export function useRealtimeStudyActivity(initialRange: ActivityTimeRange = '7day
   // Log session manually
   const logSession = useCallback(
     async (params: { durationMinutes: number; sessionType?: string; topic?: string }) => {
+      setIsLogging(true);
       try {
         const created = await logStudySession({
           userId,
@@ -76,6 +78,8 @@ export function useRealtimeStudyActivity(initialRange: ActivityTimeRange = '7day
           description: err?.message || 'Please try again.',
           variant: 'destructive',
         });
+      } finally {
+        setIsLogging(false);
       }
     },
     [userId, toast]
@@ -123,6 +127,7 @@ export function useRealtimeStudyActivity(initialRange: ActivityTimeRange = '7day
     timeRange,
     setTimeRange,
     isLoading,
+    isLogging,
     logSession,
     refresh: loadSessions,
   };

@@ -755,7 +755,7 @@ export function gradeNumericalAnswer(
  */
 export function verifyNumericalQuestion(
   question: NumericalQuestion
-): { verified: NumericalQuestion | null; issues: string[] } {
+): { verified: NumericalQuestion | null; issues: string[]; rejection_reason?: string } {
   const issues: string[] = [];
 
   // 1. Check correct_answer is finite
@@ -818,6 +818,7 @@ export function verifyNumericalQuestion(
     return {
       verified: null,
       issues,
+      rejection_reason: issues.join('; '),
     };
   }
 
@@ -827,6 +828,7 @@ export function verifyNumericalQuestion(
       verifiability: 'VERIFIED',
     },
     issues: [],
+    rejection_reason: undefined,
   };
 }
 

@@ -375,6 +375,47 @@ export type Database = {
         }
         Relationships: []
       }
+      files: {
+        Row: {
+          created_at: string
+          file_size: number
+          file_type: string
+          filename: string
+          id: string
+          page_id: string
+          storage_path: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          file_size: number
+          file_type: string
+          filename: string
+          id?: string
+          page_id: string
+          storage_path: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          file_size?: number
+          file_type?: string
+          filename?: string
+          id?: string
+          page_id?: string
+          storage_path?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "files_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: false
+            referencedRelation: "pages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       flashcards: {
         Row: {
           answer: string
@@ -716,6 +757,129 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      page_shares: {
+        Row: {
+          created_at: string
+          id: string
+          page_id: string
+          permission: string
+          share_link: string
+          shared_by: string
+          shared_with: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          page_id: string
+          permission: string
+          share_link: string
+          shared_by: string
+          shared_with?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          page_id?: string
+          permission?: string
+          share_link?: string
+          shared_by?: string
+          shared_with?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "page_shares_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: false
+            referencedRelation: "pages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      page_views: {
+        Row: {
+          id: string
+          page_id: string
+          user_id: string
+          viewed_at: string
+        }
+        Insert: {
+          id?: string
+          page_id: string
+          user_id: string
+          viewed_at?: string
+        }
+        Update: {
+          id?: string
+          page_id?: string
+          user_id?: string
+          viewed_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "page_views_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: false
+            referencedRelation: "pages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pages: {
+        Row: {
+          content: Json
+          cover_image: string | null
+          created_at: string
+          deleted_at: string | null
+          icon: string | null
+          id: string
+          is_favorite: boolean
+          parent_id: string | null
+          position: number
+          search_vector: unknown | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content?: Json
+          cover_image?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          icon?: string | null
+          id?: string
+          is_favorite?: boolean
+          parent_id?: string | null
+          position?: number
+          search_vector?: unknown | null
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: Json
+          cover_image?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          icon?: string | null
+          id?: string
+          is_favorite?: boolean
+          parent_id?: string | null
+          position?: number
+          search_vector?: unknown | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pages_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "pages"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       posts: {
         Row: {
@@ -1128,6 +1292,39 @@ export type Database = {
           total_topics?: number
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      templates: {
+        Row: {
+          content: Json
+          created_at: string
+          description: string | null
+          icon: string | null
+          id: string
+          is_system: boolean
+          name: string
+          user_id: string | null
+        }
+        Insert: {
+          content: Json
+          created_at?: string
+          description?: string | null
+          icon?: string | null
+          id?: string
+          is_system?: boolean
+          name: string
+          user_id?: string | null
+        }
+        Update: {
+          content?: Json
+          created_at?: string
+          description?: string | null
+          icon?: string | null
+          id?: string
+          is_system?: boolean
+          name?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -1649,6 +1846,13 @@ export type Database = {
     Functions: {
       cleanup_expired_locations: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      track_page_view: {
+        Args: {
+          p_page_id: string
+          p_user_id: string
+        }
         Returns: undefined
       }
     }

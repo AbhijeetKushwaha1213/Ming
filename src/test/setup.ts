@@ -1,7 +1,27 @@
-import { expect, afterEach, vi } from 'vitest';
+import { expect, afterEach, beforeAll, afterAll, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import 'fake-indexeddb/auto';
+import {
+  setupWorkerTestDatabase,
+  cleanupWorkerTestDatabase,
+  assertDatabaseIsIsolated,
+} from './testDatabaseIsolation.ts';
+
+// Enforce fail-closed isolated test database for worker immediately
+const workerIsolatedUrl = setupWorkerTestDatabase();
+assertDatabaseIsIsolated(workerIsolatedUrl, 'Worker Preflight');
+
+// Reset global Prisma singleton before worker starts so it picks up isolated URL
+(globalThis as any).__academiaPrisma__ = undefined;
+
+beforeAll(() => {
+  assertDatabaseIsIsolated(process.env.DATABASE_URL, 'Vitest beforeAll');
+});
+
+afterAll(() => {
+  cleanupWorkerTestDatabase();
+});
 
 // Cleanup after each test
 afterEach(() => {

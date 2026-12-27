@@ -260,10 +260,12 @@ export async function updateMasteryFromEvidence(params: {
   customParameters?: Partial<BKTParameters>;
   evidenceDetails?: string;
 }): Promise<{
+  userId: string;
   topic: string;
   subtopic: string | null;
   priorMastery: number;
   masteryProbability: number;
+  posteriorMastery: number;
   attempts: number;
   confidence: number;
   status: MasteryStatus;

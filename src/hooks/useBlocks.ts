@@ -5,10 +5,8 @@ import {
   deleteBlock,
   reorderBlocks,
   duplicateBlock,
-  type CreateBlockInput,
-  type UpdateBlockInput,
 } from '@/api/blockAPI';
-import type { Page, Block } from '@/types/notion';
+import type { Page, Block, CreateBlockInput, UpdateBlockInput } from '@/types/notion';
 import { pageKeys } from './usePages';
 
 /**

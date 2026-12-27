@@ -196,7 +196,7 @@ export const AIStudyMaterialGenerator = () => {
       // Parse the AI response based on content type
       let materials = [];
       const numItems = parseInt(count);
-      const materialTopic = topic || finalContent.substring(0, 30) + '...';
+      materialTopic = materialTopic || topic || finalContent.substring(0, 30) + '...';
 
       switch (materialType) {
         case 'flashcards':
@@ -395,11 +395,11 @@ export const AIStudyMaterialGenerator = () => {
         try {
           const sourceInfo = uploadedFile || content.substring(0, 50) || topic;
           
-          // Save to study_materials table for all types
+          // Save to study_materials table for all types (Supabase CHECK constraint excludes 'audio_briefs'; preserve it in tags)
           await createStudyMaterial({
             title: material.title,
             content: material.content,
-            type: material.type,
+            type: material.type === 'audio_briefs' ? 'notes' : material.type,
             topic: material.topic,
             difficulty: material.difficulty,
             tags: [material.type, material.difficulty, material.topic].filter(Boolean),

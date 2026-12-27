@@ -19,8 +19,29 @@ sys.path.insert(0, str(BASE_DIR / "server"))
 from server.multimodal_ingest import ingest_multimodal_document
 from server.vector_store import get_vector_store
 
+import os
+
 RAW_SCANS_DIR = BASE_DIR / "test_fixtures" / "exact_evidence" / "raw_scans"
-DB_PATH = BASE_DIR / "prisma" / "dev.db"
+
+# Enforce explicit database path policy for ingestion
+raw_db_env = os.environ.get("DATABASE_URL", "").strip()
+if raw_db_env.startswith("file:"):
+    raw_db_env = raw_db_env[5:]
+
+ingest_target = os.environ.get("INGEST_DB_PATH", "").strip() or raw_db_env
+
+if not ingest_target:
+    print("[-] ERROR: INGEST_DB_PATH or DATABASE_URL must be explicitly provided.")
+    print("    Ingestion scripts must never silently target the protected development database.")
+    print("    Example: DATABASE_URL=file:/tmp/ming_ingest.db python scripts/ingest_raw_scans.py")
+    sys.exit(1)
+
+if "prisma/dev.db" in ingest_target or ingest_target.endswith("/dev.db") or ingest_target == "dev.db":
+    print(f"[-] CRITICAL ISOLATION ERROR: Target '{ingest_target}' is a protected database.")
+    print("    Ingestion must be targeted to an isolated database in /tmp/.")
+    sys.exit(1)
+
+DB_PATH = Path(ingest_target).resolve()
 TEST_USER = "student_evidence_test"
 
 def register_sqlite_resource(doc_id: str, title: str, file_path: Path):

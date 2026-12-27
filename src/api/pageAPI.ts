@@ -1,4 +1,5 @@
 import { supabase, isLocalMode } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 import { cacheService } from '@/services/cacheService';
 import { db } from '@/services/db';
 import type { Page, CreatePageInput, UpdatePageInput } from '@/types/notion';
@@ -90,7 +91,7 @@ export async function createPage(data: CreatePageInput): Promise<Page> {
       parent_id: data.parent_id ?? null,
       icon: data.icon ?? null,
       cover_image: data.cover_image ?? null,
-      content: data.content ?? [],
+      content: (data.content ?? []) as unknown as Json,
       position: data.position ?? 0,
       is_favorite: false,
     };
@@ -111,8 +112,8 @@ export async function createPage(data: CreatePageInput): Promise<Page> {
       if (remotePage.id !== localPage.id) {
         await cacheService.removeCachedPage(localPage.id);
       }
-      await cacheService.cachePage(remotePage as Page);
-      return remotePage as Page;
+      await cacheService.cachePage(remotePage as unknown as Page);
+      return remotePage as unknown as Page;
     }
   } catch (err) {
     console.warn('Supabase page insert notice, using local cached page:', err);
@@ -159,8 +160,8 @@ export async function getPage(id: string): Promise<Page> {
     }
 
     // Keep cache fresh
-    await cacheService.cachePage(page as Page);
-    return page as Page;
+    await cacheService.cachePage(page as unknown as Page);
+    return page as unknown as Page;
   } catch (err: any) {
     if (cached && !cached.deleted_at) {
       return cached;
@@ -250,10 +251,17 @@ export async function updatePage(id: string, data: UpdatePageInput): Promise<Pag
   }
 
   try {
+    const updatePayload: Record<string, any> = {
+      ...updateData,
+    };
+    if (updateData.content !== undefined) {
+      updatePayload.content = updateData.content as unknown as Json;
+    }
+
     // Update page in Supabase with timeout
     const updatePromise = supabase
       .from('pages')
-      .update(updateData)
+      .update(updatePayload)
       .eq('id', id)
       .is('deleted_at', null)
       .select()
@@ -270,8 +278,8 @@ export async function updatePage(id: string, data: UpdatePageInput): Promise<Pag
       return locallyUpdated;
     }
 
-    await cacheService.cachePage(page as Page);
-    return page as Page;
+    await cacheService.cachePage(page as unknown as Page);
+    return page as unknown as Page;
   } catch (err: any) {
     return locallyUpdated;
   }
@@ -373,7 +381,7 @@ export async function movePage(
     }
   }
 
-  let cachedPage = await cacheService.getCachedPage(id);
+  let cachedPage: Page | undefined = await cacheService.getCachedPage(id);
   if (!cachedPage) {
     try {
       cachedPage = await getPage(id);
@@ -420,8 +428,8 @@ export async function movePage(
       .single();
 
     if (!error && page) {
-      await cacheService.cachePage(page as Page);
-      return page as Page;
+      await cacheService.cachePage(page as unknown as Page);
+      return page as unknown as Page;
     }
   } catch (err) {
     console.warn('Supabase movePage network or policy error, preserved in local cache:', err);
@@ -480,7 +488,7 @@ export async function getPageChildren(parentId: string | null): Promise<Page[]> 
     const pageMap = new Map<string, Page>();
 
     // Add Supabase pages, but DO NOT overwrite local cache if local cache is newer!
-    for (const p of pages as Page[]) {
+    for (const p of (pages as unknown as Page[])) {
       const existingInCache = await cacheService.getCachedPage(p.id);
       if (!existingInCache || !existingInCache.updated_at || new Date(p.updated_at) >= new Date(existingInCache.updated_at)) {
         await cacheService.cachePage(p);
@@ -568,7 +576,7 @@ export async function getAllPages(): Promise<Page[]> {
     }
 
     const pageMap = new Map<string, Page>();
-    for (const p of pages as Page[]) {
+    for (const p of (pages as unknown as Page[])) {
       const existing = activeCached.find(c => c.id === p.id);
       if (!existing || !existing.updated_at || new Date(p.updated_at) >= new Date(existing.updated_at)) {
         pageMap.set(p.id, p);
@@ -641,10 +649,10 @@ export async function getPageAncestors(pageId: string): Promise<Page[]> {
       }
 
       if (page.id !== pageId) {
-        ancestors.unshift(page as Page);
+        ancestors.unshift(page as unknown as Page);
       }
 
-      currentId = (page as Page).parent_id;
+      currentId = (page as unknown as Page).parent_id;
     } catch {
       break;
     }
@@ -705,7 +713,7 @@ export async function toggleFavorite(id: string): Promise<Page> {
       return locallyUpdated;
     }
 
-    return page as Page;
+    return page as unknown as Page;
   } catch {
     return locallyUpdated;
   }
@@ -749,7 +757,7 @@ export async function getFavorites(): Promise<Page[]> {
       return cachedFavs;
     }
 
-    return (pages || []) as Page[];
+    return (pages || []) as unknown as Page[];
   } catch {
     return cachedFavs;
   }

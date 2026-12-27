@@ -174,7 +174,7 @@ export function BlockEditor({
 
   const handleBlockUpdate = useCallback((blockId: string, updates: Partial<Block>) => {
     const updatedBlocks = blocks.map(block => 
-      block.id === blockId ? { ...block, ...updates, updated_at: new Date().toISOString() } : block
+      block.id === blockId ? ({ ...block, ...updates, updated_at: new Date().toISOString() } as Block) : block
     );
     onBlocksChange(updatedBlocks);
     announce('Block updated');

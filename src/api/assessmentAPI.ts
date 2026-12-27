@@ -14,6 +14,7 @@ export interface AssessmentQuestion {
   options?: string[];
   correct_answer: string;
   explanation: string;
+  citation_label?: string;
   fingerprint?: string;
 }
 

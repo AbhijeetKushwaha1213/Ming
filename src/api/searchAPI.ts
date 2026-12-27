@@ -52,7 +52,7 @@ export async function searchPages(query: string): Promise<SearchResult[]> {
     const rank = index + 1;
     
     return {
-      page: page as Page,
+      page: page as unknown as Page,
       snippet,
       rank
     };
@@ -203,7 +203,7 @@ export async function getRecentPages(limit: number = 10): Promise<Page[]> {
   }
 
   // Sort pages by the order of pageViews (most recent first)
-  const pageMap = new Map(pages.map(p => [p.id, p as Page]));
+  const pageMap = new Map(pages.map(p => [p.id, p as unknown as Page]));
   const sortedPages = pageViews
     .map(view => pageMap.get(view.page_id))
     .filter((page): page is Page => page !== undefined);

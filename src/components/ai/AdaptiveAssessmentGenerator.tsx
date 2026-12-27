@@ -351,9 +351,10 @@ export const AdaptiveAssessmentGenerator: React.FC = () => {
     } catch (err: any) {
       // 3. Client offline fallback
       const diagQuestions = generateClientTopicQuestions(
+        subject.trim() || targetAttempt.topic || group.topic,
         targetAttempt.topic || group.topic,
         targetAttempt.subtopic || group.subtopic || '',
-        (targetAttempt.difficulty as any) || 'medium',
+        (targetAttempt.difficulty as 'easy' | 'medium' | 'hard') || (group.difficulty as 'easy' | 'medium' | 'hard') || 'medium',
         targetAttempt.totalQuestions || 5,
         'MCQ'
       );

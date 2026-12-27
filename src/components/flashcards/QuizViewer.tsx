@@ -343,7 +343,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
         durationMinutes: approxDurationMinutes,
         topicsCovered: [topic, subtopic].filter(Boolean) as string[],
         flashcardsReviewed: questionList.length,
-        correctAnswers: calculatedScore,
+        correctAnswers: correctCount,
       });
 
       // Record product telemetry
@@ -352,8 +352,8 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
         subtopic,
         totalQuestions: questionList.length,
         difficulty,
-        score: calculatedScore,
-        percentage: Math.round((calculatedScore / questionList.length) * 100),
+        score: correctCount,
+        percentage: Math.round((correctCount / (questionList.length || 1)) * 100),
         misconceptionCount: incorrectList.length,
       }).catch(err => console.warn('Could not track practice attempt analytics:', err));
 

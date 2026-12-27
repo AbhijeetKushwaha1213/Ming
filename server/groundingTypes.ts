@@ -153,6 +153,7 @@ export interface SourceLocation {
 export interface VerifiedCitation {
   citation_id: string;
   citation_number?: number; // e.g. 1 for [1]
+  citation_label?: string;
   chunk_id: string;
   resource_id: string;
   source_title: string;

@@ -33,6 +33,7 @@ export interface UserProfile {
   email: string;
   userType: 'exam' | 'college';
   examType?: string;
+  targetYear?: string;
   college?: string;
   university?: string;
   degree?: string;
@@ -159,6 +160,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           }
         }
 
+        const profileExt = profile as typeof profile & {
+          university?: string | null;
+          degree?: string | null;
+          academic_year?: string | null;
+        };
+
         const loadedUser: UserProfile = {
           id: profile.id,
           user_id: supabaseUser.id,
@@ -167,9 +174,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           userType: userType as 'exam' | 'college',
           examType: profile.exam_type || undefined,
           college: profile.college || undefined,
-          university: profile.university || undefined,
-          degree: profile.degree || undefined,
-          academicYear: profile.academic_year || undefined,
+          university: profileExt.university || undefined,
+          degree: profileExt.degree || undefined,
+          academicYear: profileExt.academic_year || undefined,
           branch: profile.branch || undefined,
           semester: profile.semester || undefined,
           examDate: profile.exam_date || undefined,
@@ -858,7 +865,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       email: cleanEmail,
       userType: effectiveType,
       examType: details.examType ?? user?.examType,
-      targetYear: details.targetYear ?? (user as any)?.targetYear,
+      targetYear: details.targetYear ?? user?.targetYear,
       college: details.college ?? user?.college ?? (effectiveType === 'college' ? 'University' : undefined),
       university: details.university ?? user?.university,
       degree: details.degree ?? user?.degree,

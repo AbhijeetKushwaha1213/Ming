@@ -141,7 +141,9 @@ export function BlockRenderer({
 
 // Text-based block renderer with TipTap
 function TextBlockRenderer({ block, editable, onUpdate, onSlashCommand }: BlockRendererProps) {
-  const content = 'content' in block ? block.content : { text: '', marks: [] };
+  const content = 'content' in block && typeof block.content !== 'string'
+    ? block.content
+    : { text: '', marks: [] };
   const initialHTML = richTextToHTML(content);
 
   const editor = useEditor({
@@ -209,7 +211,7 @@ function TextBlockRenderer({ block, editable, onUpdate, onSlashCommand }: BlockR
     const currentHTML = editor.getHTML();
     const targetHTML = richTextToHTML(content);
     if (currentHTML !== targetHTML && !editor.isFocused) {
-      editor.commands.setContent(targetHTML, false);
+      editor.commands.setContent(targetHTML, { emitUpdate: false });
     }
   }, [editor, content.text, JSON.stringify(content.marks)]);
 

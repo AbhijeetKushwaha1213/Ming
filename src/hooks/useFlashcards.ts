@@ -4,6 +4,9 @@ import { supabase, isLocalMode } from '@/integrations/supabase/client';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { useToast } from '@/hooks/use-toast';
 import { localStore } from '@/utils/localStore';
+import type { StudyMaterial } from '@/hooks/useStudyMaterials';
+
+export type { StudyMaterial };
 
 export interface Flashcard {
   id: string;
@@ -16,21 +19,6 @@ export interface Flashcard {
   review_count: number;
   last_reviewed: string | null;
   next_review: string;
-  subject?: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface StudyMaterial {
-  id: string;
-  title: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  content: any;
-  type: 'flashcards' | 'mindmaps' | 'quizzes' | 'diagrams' | 'notes';
-  topic: string;
-  difficulty: 'easy' | 'medium' | 'hard';
-  tags: string[];
-  source: string;
   subject?: string;
   created_at: string;
   updated_at: string;
@@ -116,6 +104,7 @@ const getMergedLocalStudyMaterials = (userId?: string): StudyMaterial[] => {
                 difficulty: 'medium',
                 tags: item.tags || ['notes', 'AI-Generated'],
                 source: 'AI Generator',
+                user_id: userId || 'guest_user',
                 created_at: item.createdAt || new Date().toISOString(),
                 updated_at: item.updatedAt || new Date().toISOString(),
               };
@@ -348,7 +337,7 @@ export const useFlashcards = () => {
 
   // Create new study material
   const createStudyMaterial = useMutation({
-    mutationFn: async (newMaterial: Omit<StudyMaterial, 'id' | 'created_at' | 'updated_at'>) => {
+    mutationFn: async (newMaterial: Omit<StudyMaterial, 'id' | 'created_at' | 'updated_at' | 'user_id'>) => {
       console.log('Creating study material:', newMaterial);
       // Always save to local store first
       const savedLocal = localStore.saveStudyMaterial(newMaterial);

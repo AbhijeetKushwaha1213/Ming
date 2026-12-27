@@ -307,7 +307,7 @@ export function generateDailyPlan(params: GenerateDailyPlanParams): DailyLearnin
     practiceResource = {
       title: `${practiceItem.problemTitle} (${practiceItem.platform})`,
       type: 'Practice',
-      platform: practiceItem.platform,
+      platform: practiceItem.platform === 'Ming Quiz' ? 'Ming Library' : practiceItem.platform,
       url: practiceItem.url,
       isInternal: false,
       whyRecommended: `Calibrated to your ${currentMastery >= 0.70 ? 'Proficient' : 'Developing'} mastery on ${preferredCodingPlatform}.`,

@@ -34,9 +34,17 @@ export function getCalendarDateInTimezone(date: Date = new Date(), timezone: str
   return formatter.format(date);
 }
 
+export function getDifferenceInDays(targetDateStr: string, fromDateStr: string): number {
+  const target = new Date(targetDateStr).getTime();
+  const from = new Date(fromDateStr).getTime();
+  const diffMs = target - from;
+  return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+}
+
 export interface LearnerPreferences {
   userId: string;
   targetMinutes: number;
+  dailyBudgetMinutes?: number;
   examDate: string | null;
   timezone: string;
 }
@@ -126,6 +134,7 @@ export interface PriorityScoreBreakdown {
   topic: string;
   subtopic: string | null;
   overallScore: number;
+  estimatedMinutes?: number;
   factors: {
     masteryDeficit: number;     // Weight: 0.35
     confidenceDeficit: number;  // Weight: 0.20

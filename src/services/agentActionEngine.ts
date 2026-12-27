@@ -62,9 +62,14 @@ export async function getWorkspaceCatalog(): Promise<WorkspaceCatalog> {
     isFolder: !p.parent_id,
     parentId: p.parent_id,
     isActive: p.id === activePageId,
-    sample: Array.isArray(p.content) && p.content.length > 0
-      ? (p.content[0]?.content?.text || (typeof p.content[0]?.content === 'string' ? p.content[0]?.content : '') || '').slice(0, 80)
-      : '',
+    sample: (() => {
+      if (!Array.isArray(p.content) || p.content.length === 0) return '';
+      const firstBlock = p.content[0];
+      if (!firstBlock || !('content' in firstBlock)) return '';
+      const rawContent = firstBlock.content;
+      const text = typeof rawContent === 'string' ? rawContent : rawContent?.text || '';
+      return text.slice(0, 80);
+    })(),
   }));
 
   const vaultCatalog = [

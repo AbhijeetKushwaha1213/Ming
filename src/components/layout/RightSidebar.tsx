@@ -295,7 +295,7 @@ export const RightSidebar = ({ isOpen, onClose, examDate }: RightSidebarProps) =
     await handleToggleItemStatus(item);
     toast({
       title: "Assessment Completed! 🎯",
-      description: `Scored ${report.score}/${report.total_questions} (${Math.round((report.score / (report.total_questions || 1)) * 100)}%). Your mastery profile has been updated!`,
+      description: `Scored ${report.correctCount}/${report.totalQuestions} (${Math.round((report.correctCount / (report.totalQuestions || 1)) * 100)}%). Your mastery profile has been updated!`,
     });
     setActiveQuizQuestions(null);
     setActiveQuizItem(null);

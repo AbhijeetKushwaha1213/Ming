@@ -83,6 +83,9 @@ export interface VerificationContext {
  * Proposed citation input.
  */
 export interface ProposedCitation {
+  citation_number?: number;
+  marker_text?: string;
+  cited_evidence_id?: string;
   evidence_id?: string;
   chunk_id?: string;
   resource_id?: string;
@@ -783,7 +786,7 @@ export async function verifyGroundedAnswer(
     };
 
     verifiedClaims.push(evaluatedClaim);
-    if (supportStatus !== 'VERIFIED' && supportStatus !== 'SUPPORTED') {
+    if (supportStatus !== 'VERIFIED') {
       unsupportedClaims.push(evaluatedClaim);
     }
   }

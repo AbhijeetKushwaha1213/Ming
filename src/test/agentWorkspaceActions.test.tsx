@@ -97,7 +97,14 @@ Let me know if you need anything else!`;
         icon: '📝',
         cover_image: null,
         content: [
-          { id: 'b1', type: 'paragraph', content: { text: 'Introduction to OS' } },
+          {
+            id: 'b1',
+            type: 'text',
+            position: 0,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            content: { text: 'Introduction to OS', marks: [] },
+          },
         ],
         position: 0,
         is_favorite: false,

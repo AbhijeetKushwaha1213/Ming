@@ -308,6 +308,7 @@ describe('Phase 3: Grounded Adaptive Assessment Engine Tests', () => {
 
       const result = await submitAssessment({
         userId: 'student_123',
+        title: 'Data Structures Quiz',
         topic: 'Data Structures',
         difficulty: 'easy',
         questions: mockQuestions,
@@ -370,6 +371,7 @@ describe('Phase 3: Grounded Adaptive Assessment Engine Tests', () => {
 
       const result = await submitAssessment({
         userId: 'student_123',
+        title: 'Operating Systems Quiz',
         topic: 'Operating Systems',
         difficulty: 'medium',
         questions: mockQuestions,
@@ -488,6 +490,7 @@ describe('Phase 3: Grounded Adaptive Assessment Engine Tests', () => {
 
       const res = await submitAssessment({
         userId: 'student_123',
+        title: 'Algorithms Quiz',
         topic: 'Algorithms',
         difficulty: 'medium',
         questions: mockQuestions,

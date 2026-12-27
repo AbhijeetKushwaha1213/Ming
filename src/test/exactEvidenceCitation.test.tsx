@@ -607,7 +607,6 @@ describe('EXACT EVIDENCE CITATION & 6 REPRESENTATIVE FIXTURES VERIFICATION', () 
     it('5.2. UI displays explicit uncertainty alert banner without concealing limitations', async () => {
       render(
         <Citation
-          citationIndex={1}
           citation={{
             chunk_id: 'chk_ambiguous_eq_1',
             resource_id: 'res_mixed_pdf',
@@ -619,7 +618,7 @@ describe('EXACT EVIDENCE CITATION & 6 REPRESENTATIVE FIXTURES VERIFICATION', () 
             uncertainty_note: 'Ambiguous optical character: symbol resembles tilde nu or nu_0.',
             verification_status: 'VERIFIED',
           }}
-          onClick={() => {}}
+          onOpenSource={() => {}}
         />
       );
 
@@ -873,6 +872,7 @@ In modern quantum cryptography, quantum key distribution provides theoretical fo
         chunk_id: 'chk_pdf_text_1',
         resource_id: 'res_normal_pdf',
         source_type: 'PDF',
+        citation_label: 'Page 3',
         page_number: 3,
         page_label: 'iii',
         bounding_box: { x: 12.5, y: 24.0, width: 75.0, height: 8.5, unit: 'percent' },

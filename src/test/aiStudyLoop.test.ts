@@ -535,8 +535,8 @@ describe('Canonical Phase 6: AI Study Agent & Adaptive Study Loop', () => {
 
       // Mastery must remain untouched
       const masteryAfter = await getTopicMasteryState(u, 'Graph Theory', 'Traversal');
-      expect(masteryAfter.mastery).toBe(masteryBefore.mastery);
-      expect(masteryAfter.attempts).toBe(masteryBefore.attempts);
+      expect(masteryAfter.mastery_estimate).toBe(masteryBefore.mastery_estimate);
+      expect(masteryAfter.evidence_count).toBe(masteryBefore.evidence_count);
 
       // Verify DB status is 'skipped'
       const rows: any[] = await prisma.$queryRawUnsafe(

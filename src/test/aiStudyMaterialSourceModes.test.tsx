@@ -83,6 +83,7 @@ describe('AI Study Material Generator - Dual Source Modes & Grounded Retrieval',
       isLoading: false,
       messages: [],
       sendMessage: vi.fn(),
+      clearChat: vi.fn(),
     });
 
     vi.spyOn(ragAPI, 'searchChunks').mockResolvedValue({

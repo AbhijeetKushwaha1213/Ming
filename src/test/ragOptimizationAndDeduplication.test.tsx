@@ -298,6 +298,7 @@ describe('Phase 7: RAG Retrieval Optimization & Assessment Reliability Tests', (
           totalCompletedActivities: 150,
           averageCompletionRate: 1.0,
           averageRecommendationRelevance: 0.95,
+          cohortArchetypeDistribution: {},
           students: [],
         },
         noveltyMetrics: {

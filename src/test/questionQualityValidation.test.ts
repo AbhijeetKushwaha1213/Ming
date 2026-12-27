@@ -874,6 +874,8 @@ describe('CANONICAL PHASE 4 STEP 3: Assessment Quality, Ambiguity & Generation H
       const authoritative = {
         question_id: 'q_e2e_2',
         type: 'MCQ' as const,
+        topic: 'Arithmetic',
+        difficulty: 'easy' as const,
         question: 'What is 2 + 2?',
         options: ['4', '5'],
         correct_answer: '4',

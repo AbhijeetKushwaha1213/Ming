@@ -117,10 +117,10 @@ describe('CANONICAL PHASE 4 — STEP 2: Robust Answer Verification & Misconcepti
       difficulty: 'medium',
       question: 'Which transport layer protocol provides reliable, connection-oriented byte streams?',
       options: [
-        { id: 'opt_udp', text: 'UDP', distractorMetadata: { misconceptionCategory: 'CONCEPTUAL_MISMATCH', rationale: 'Confused UDP with TCP' } },
+        { id: 'opt_udp', text: 'UDP', distractorMetadata: { optionText: 'UDP', misconceptionCategory: 'CONCEPTUAL_MISMATCH', rationale: 'Confused UDP with TCP' } },
         { id: 'opt_tcp', text: 'TCP' },
-        { id: 'opt_ip', text: 'IP', distractorMetadata: { misconceptionCategory: 'CONCEPTUAL_MISMATCH', rationale: 'IP is network layer' } },
-        { id: 'opt_http', text: 'HTTP', distractorMetadata: { misconceptionCategory: 'CONCEPTUAL_MISMATCH', rationale: 'HTTP is application layer' } },
+        { id: 'opt_ip', text: 'IP', distractorMetadata: { optionText: 'IP', misconceptionCategory: 'CONCEPTUAL_MISMATCH', rationale: 'IP is network layer' } },
+        { id: 'opt_http', text: 'HTTP', distractorMetadata: { optionText: 'HTTP', misconceptionCategory: 'CONCEPTUAL_MISMATCH', rationale: 'HTTP is application layer' } },
       ],
       correct_answer: 'TCP',
       slide_number: 15,
@@ -507,6 +507,9 @@ describe('CANONICAL PHASE 4 — STEP 2: Robust Answer Verification & Misconcepti
       source_type: 'PDF',
       text: 'Deadlock avoidance dynamically monitors resource allocation states using the Banker algorithm.',
       page_number: 4,
+      extraction_method: 'NATIVE_TEXT',
+      content_hash: 'hash_os_deadlock_p4',
+      relevance_score: 0.95,
     };
 
     const evidenceIndex = buildCanonicalEvidenceIndex([evidenceItem], 'student_123');

@@ -449,7 +449,7 @@ describe('Phase 9: Adaptive Assessment Intelligence & Misconception Detection Te
     it('prioritizes topics with active misconceptions and generates RESOLVE_MISCONCEPTION activities', async () => {
       // Mock mastery record
       vi.spyOn(prisma, '$queryRawUnsafe')
-        .mockImplementation(async (sql: string) => {
+        .mockImplementation((async (sql: string) => {
           if (sql.includes('learner_mastery')) {
             return [
               {
@@ -485,7 +485,7 @@ describe('Phase 9: Adaptive Assessment Intelligence & Misconception Detection Te
             ];
           }
           return [];
-        });
+        }) as unknown as typeof prisma.$queryRawUnsafe);
 
       const { priorities } = await computeDeterministicPriorities({
         userId: 'student_agent_test',

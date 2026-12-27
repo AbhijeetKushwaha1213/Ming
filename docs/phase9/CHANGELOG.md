@@ -210,3 +210,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - `prisma/dev.db` Size: `22,933,504` bytes (0-byte deviation).
 - **Remaining Errors (Reserved for Phase 9A-1e):** 56 errors across 11 test files (`src/api/__tests__/importAPI.test.ts` + 10 `src/test/*.test.ts(x)` files).
 
+---
+
+## [Phase 9A-1e] - 2026-12-27
+
+### Test Suite TypeScript Repairs (Full Repository `npm run typecheck` → 0 Errors)
+
+#### Repaired Test Files (56 Errors Eliminated Across 11 Files)
+- [`src/api/__tests__/importAPI.test.ts`](file:///Users/abhijeetkushwaha/Hackathon/StudyMate-Multimodal-AI-Hackathon-2026/src/api/__tests__/importAPI.test.ts): Added `BlockOfType<T>` distributive conditional type and `expectBlockType(block, type)` runtime+type narrowing helper, fixing all 35 discriminated-union property access errors.
+- [`src/test/aiStudyLoop.test.ts`](file:///Users/abhijeetkushwaha/Hackathon/StudyMate-Multimodal-AI-Hackathon-2026/src/test/aiStudyLoop.test.ts): Fixed silent vacuous assertions (`mastery` / `attempts` → `mastery_estimate` / `evidence_count` on `EvidenceBasedMasteryState`).
+- [`src/test/agentWorkspaceActions.test.tsx`](file:///Users/abhijeetkushwaha/Hackathon/StudyMate-Multimodal-AI-Hackathon-2026/src/test/agentWorkspaceActions.test.tsx): Replaced invalid `type: 'paragraph'` fixture block with a valid `TextBlock` (`type: 'text'`, `position`, timestamps, `marks: []`).
+- [`src/test/aiStudyMaterialSourceModes.test.tsx`](file:///Users/abhijeetkushwaha/Hackathon/StudyMate-Multimodal-AI-Hackathon-2026/src/test/aiStudyMaterialSourceModes.test.tsx): Added missing `clearChat: vi.fn()` to `useAIAssistant` mock return value.
+- [`src/test/answerVerification.test.ts`](file:///Users/abhijeetkushwaha/Hackathon/StudyMate-Multimodal-AI-Hackathon-2026/src/test/answerVerification.test.ts): Added required `optionText` to `distractorMetadata` entries and required `extraction_method: 'NATIVE_TEXT'`, `content_hash`, and `relevance_score` to `CanonicalEvidenceItem` fixture.
+- [`src/test/exactEvidenceCitation.test.tsx`](file:///Users/abhijeetkushwaha/Hackathon/StudyMate-Multimodal-AI-Hackathon-2026/src/test/exactEvidenceCitation.test.tsx): Removed nonexistent `citationIndex` prop (switched `onClick` to `onOpenSource`) and added required `citation_label: 'Page 3'` to `CitationData` fixture.
+- [`src/test/learnerEvidenceMastery.test.ts`](file:///Users/abhijeetkushwaha/Hackathon/StudyMate-Multimodal-AI-Hackathon-2026/src/test/learnerEvidenceMastery.test.ts): Added required `topic`, `difficulty`, `correct_answer_raw`, `tolerance: { mode: 'ABSOLUTE', value: 0.01 }`, and `verifiability: 'VERIFIED'` to `NumericalQuestion` fixture, and `topic` / `difficulty` to `AuthoritativeQuestion` fixture.
+- [`src/test/phase9AssessmentIntelligence.test.tsx`](file:///Users/abhijeetkushwaha/Hackathon/StudyMate-Multimodal-AI-Hackathon-2026/src/test/phase9AssessmentIntelligence.test.tsx): Typed `prisma.$queryRawUnsafe` mock implementation cleanly as `typeof prisma.$queryRawUnsafe`.
+- [`src/test/questionQualityValidation.test.ts`](file:///Users/abhijeetkushwaha/Hackathon/StudyMate-Multimodal-AI-Hackathon-2026/src/test/questionQualityValidation.test.ts): Added required `topic` and `difficulty` to `authoritative` question fixture.
+- [`src/test/ragAdaptiveAssessment.test.tsx`](file:///Users/abhijeetkushwaha/Hackathon/StudyMate-Multimodal-AI-Hackathon-2026/src/test/ragAdaptiveAssessment.test.tsx): Added required `title` to all three `submitAssessment` calls.
+- [`src/test/ragOptimizationAndDeduplication.test.tsx`](file:///Users/abhijeetkushwaha/Hackathon/StudyMate-Multimodal-AI-Hackathon-2026/src/test/ragOptimizationAndDeduplication.test.tsx): Added required `cohortArchetypeDistribution: {}` to `mockReport.personalizationMetrics`.
+
+### Verified
+- **Full Repository Typecheck (`npm run typecheck`):** Passed with **0 errors** across `tsconfig.app.json`, `tsconfig.node.json`, and `tsconfig.server.json` (total TS errors reduced from **217 → 0** across 9A-1b through 9A-1e).
+- **Repaired Test Suites:** **11 / 11 test files, 270 / 270 tests passed** (after fixing `tolerance.mode: 'ABSOLUTE'` in `learnerEvidenceMastery.test.ts` and re-running the 3 re-edited suites: 106/106 passed).
+- **Protected DB Zero-Mutation (during 9A-1e):** `prisma/dev.db` SHA-256 unchanged from session pre-start baseline (`98cbe306c21d7cd1ac783b38f841c932597e3b8d4ea054c7f1eca18780bad3c8`).
+

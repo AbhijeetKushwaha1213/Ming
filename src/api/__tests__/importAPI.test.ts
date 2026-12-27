@@ -2,6 +2,22 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { parseMarkdownToBlocks, importMarkdownAsPage } from '../importAPI';
 import type { Block } from '@/types/notion';
 
+type BlockOfType<T extends Block['type']> = Block extends infer B
+  ? B extends { type: infer U }
+    ? T extends U
+      ? B
+      : never
+    : never
+  : never;
+
+function expectBlockType<T extends Block['type']>(
+  block: Block,
+  type: T
+): BlockOfType<T> {
+  expect(block.type).toBe(type);
+  return block as BlockOfType<T>;
+}
+
 // Mock the pageAPI
 vi.mock('../pageAPI', () => ({
   createPage: vi.fn(),
@@ -21,12 +37,9 @@ describe('Import API', () => {
       const blocks = parseMarkdownToBlocks(markdown);
 
       expect(blocks).toHaveLength(3);
-      expect(blocks[0].type).toBe('heading1');
-      expect(blocks[0].content.text).toBe('Heading 1');
-      expect(blocks[1].type).toBe('heading2');
-      expect(blocks[1].content.text).toBe('Heading 2');
-      expect(blocks[2].type).toBe('heading3');
-      expect(blocks[2].content.text).toBe('Heading 3');
+      expect(expectBlockType(blocks[0], 'heading1').content.text).toBe('Heading 1');
+      expect(expectBlockType(blocks[1], 'heading2').content.text).toBe('Heading 2');
+      expect(expectBlockType(blocks[2], 'heading3').content.text).toBe('Heading 3');
     });
 
     it('parses text blocks', () => {
@@ -35,8 +48,7 @@ describe('Import API', () => {
       const blocks = parseMarkdownToBlocks(markdown);
 
       expect(blocks).toHaveLength(1);
-      expect(blocks[0].type).toBe('text');
-      expect(blocks[0].content.text).toBe('This is a simple text block.');
+      expect(expectBlockType(blocks[0], 'text').content.text).toBe('This is a simple text block.');
     });
 
     it('parses bold text', () => {
@@ -45,9 +57,9 @@ describe('Import API', () => {
       const blocks = parseMarkdownToBlocks(markdown);
 
       expect(blocks).toHaveLength(1);
-      expect(blocks[0].type).toBe('text');
-      expect(blocks[0].content.text).toBe('Bold text');
-      expect(blocks[0].content.marks).toContainEqual({ type: 'bold' });
+      const block = expectBlockType(blocks[0], 'text');
+      expect(block.content.text).toBe('Bold text');
+      expect(block.content.marks).toContainEqual({ type: 'bold' });
     });
 
     it('parses italic text', () => {
@@ -56,8 +68,9 @@ describe('Import API', () => {
       const blocks = parseMarkdownToBlocks(markdown);
 
       expect(blocks).toHaveLength(1);
-      expect(blocks[0].content.text).toBe('Italic text');
-      expect(blocks[0].content.marks).toContainEqual({ type: 'italic' });
+      const block = expectBlockType(blocks[0], 'text');
+      expect(block.content.text).toBe('Italic text');
+      expect(block.content.marks).toContainEqual({ type: 'italic' });
     });
 
     it('parses strikethrough text', () => {
@@ -66,8 +79,9 @@ describe('Import API', () => {
       const blocks = parseMarkdownToBlocks(markdown);
 
       expect(blocks).toHaveLength(1);
-      expect(blocks[0].content.text).toBe('Strikethrough text');
-      expect(blocks[0].content.marks).toContainEqual({ type: 'strikethrough' });
+      const block = expectBlockType(blocks[0], 'text');
+      expect(block.content.text).toBe('Strikethrough text');
+      expect(block.content.marks).toContainEqual({ type: 'strikethrough' });
     });
 
     it('parses inline code', () => {
@@ -76,8 +90,9 @@ describe('Import API', () => {
       const blocks = parseMarkdownToBlocks(markdown);
 
       expect(blocks).toHaveLength(1);
-      expect(blocks[0].content.text).toBe('inline code');
-      expect(blocks[0].content.marks).toContainEqual({ type: 'code' });
+      const block = expectBlockType(blocks[0], 'text');
+      expect(block.content.text).toBe('inline code');
+      expect(block.content.marks).toContainEqual({ type: 'code' });
     });
 
     it('parses links', () => {
@@ -86,8 +101,9 @@ describe('Import API', () => {
       const blocks = parseMarkdownToBlocks(markdown);
 
       expect(blocks).toHaveLength(1);
-      expect(blocks[0].content.text).toBe('Link text');
-      expect(blocks[0].content.marks).toContainEqual({
+      const block = expectBlockType(blocks[0], 'text');
+      expect(block.content.text).toBe('Link text');
+      expect(block.content.marks).toContainEqual({
         type: 'link',
         attrs: { href: 'https://example.com' },
       });
@@ -101,11 +117,11 @@ describe('Import API', () => {
       const blocks = parseMarkdownToBlocks(markdown);
 
       expect(blocks).toHaveLength(1);
-      expect(blocks[0].type).toBe('bulletList');
-      expect(blocks[0].items).toHaveLength(3);
-      expect(blocks[0].items[0].text).toBe('Item 1');
-      expect(blocks[0].items[1].text).toBe('Item 2');
-      expect(blocks[0].items[2].text).toBe('Item 3');
+      const block = expectBlockType(blocks[0], 'bulletList');
+      expect(block.items).toHaveLength(3);
+      expect(block.items[0].text).toBe('Item 1');
+      expect(block.items[1].text).toBe('Item 2');
+      expect(block.items[2].text).toBe('Item 3');
     });
 
     it('parses numbered lists', () => {
@@ -116,11 +132,11 @@ describe('Import API', () => {
       const blocks = parseMarkdownToBlocks(markdown);
 
       expect(blocks).toHaveLength(1);
-      expect(blocks[0].type).toBe('numberedList');
-      expect(blocks[0].items).toHaveLength(3);
-      expect(blocks[0].items[0].text).toBe('First item');
-      expect(blocks[0].items[1].text).toBe('Second item');
-      expect(blocks[0].items[2].text).toBe('Third item');
+      const block = expectBlockType(blocks[0], 'numberedList');
+      expect(block.items).toHaveLength(3);
+      expect(block.items[0].text).toBe('First item');
+      expect(block.items[1].text).toBe('Second item');
+      expect(block.items[2].text).toBe('Third item');
     });
 
     it('parses checkboxes', () => {
@@ -130,12 +146,12 @@ describe('Import API', () => {
       const blocks = parseMarkdownToBlocks(markdown);
 
       expect(blocks).toHaveLength(2);
-      expect(blocks[0].type).toBe('checkbox');
-      expect(blocks[0].checked).toBe(false);
-      expect(blocks[0].content.text).toBe('Unchecked item');
-      expect(blocks[1].type).toBe('checkbox');
-      expect(blocks[1].checked).toBe(true);
-      expect(blocks[1].content.text).toBe('Checked item');
+      const first = expectBlockType(blocks[0], 'checkbox');
+      expect(first.checked).toBe(false);
+      expect(first.content.text).toBe('Unchecked item');
+      const second = expectBlockType(blocks[1], 'checkbox');
+      expect(second.checked).toBe(true);
+      expect(second.content.text).toBe('Checked item');
     });
 
     it('parses quotes', () => {
@@ -144,8 +160,7 @@ describe('Import API', () => {
       const blocks = parseMarkdownToBlocks(markdown);
 
       expect(blocks).toHaveLength(1);
-      expect(blocks[0].type).toBe('quote');
-      expect(blocks[0].content.text).toBe('This is a quote');
+      expect(expectBlockType(blocks[0], 'quote').content.text).toBe('This is a quote');
     });
 
     it('parses code blocks', () => {
@@ -156,9 +171,9 @@ console.log("Hello");
       const blocks = parseMarkdownToBlocks(markdown);
 
       expect(blocks).toHaveLength(1);
-      expect(blocks[0].type).toBe('code');
-      expect(blocks[0].content).toBe('console.log("Hello");');
-      expect(blocks[0].language).toBe('javascript');
+      const block = expectBlockType(blocks[0], 'code');
+      expect(block.content).toBe('console.log("Hello");');
+      expect(block.language).toBe('javascript');
     });
 
     it('parses dividers', () => {
@@ -176,9 +191,9 @@ console.log("Hello");
       const blocks = parseMarkdownToBlocks(markdown);
 
       expect(blocks).toHaveLength(1);
-      expect(blocks[0].type).toBe('image');
-      expect(blocks[0].url).toBe('https://example.com/image.jpg');
-      expect(blocks[0].caption).toBe('Alt text');
+      const block = expectBlockType(blocks[0], 'image');
+      expect(block.url).toBe('https://example.com/image.jpg');
+      expect(block.caption).toBe('Alt text');
     });
 
     it('parses tables', () => {
@@ -190,11 +205,11 @@ console.log("Hello");
       const blocks = parseMarkdownToBlocks(markdown);
 
       expect(blocks).toHaveLength(1);
-      expect(blocks[0].type).toBe('table');
-      expect(blocks[0].columns).toHaveLength(2);
-      expect(blocks[0].columns[0].name).toBe('Name');
-      expect(blocks[0].columns[1].name).toBe('Age');
-      expect(blocks[0].rows).toHaveLength(2);
+      const block = expectBlockType(blocks[0], 'table');
+      expect(block.columns).toHaveLength(2);
+      expect(block.columns[0].name).toBe('Name');
+      expect(block.columns[1].name).toBe('Age');
+      expect(block.rows).toHaveLength(2);
     });
 
     it('handles mixed content', () => {
